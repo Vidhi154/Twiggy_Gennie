@@ -48,43 +48,62 @@ async def backend_call(
 ):
     headers = get_auth_headers(ctx)
 
+    print("\n========== MCP BACKEND DEBUG ==========")
+    print("Method:", method)
+    print("Path:", path)
+    print("Params:", params)
+    print("Body:", body)
+
     async with httpx.AsyncClient(
         base_url=API_BASE_URL,
         timeout=20
     ) as client:
 
         # Validate the token and retrieve the user's saved profile.
-        profile_response = await client.get(
-            "/api/profile/me",
-            headers=headers
-        )
-
-        if profile_response.status_code == 401:
-            raise ValueError("Invalid or expired user token.")
-
-        if profile_response.status_code != 200:
-            raise ValueError(
-                f"Could not retrieve user profile: "
-                f"{profile_response.text}"
+        try:
+            profile_response = await client.get(
+                    "/api/profile/me",
+                    headers=headers
             )
+            print("Profile status:", profile_response.status_code)
+        # except Exception as error:
+            # print("Error occurred while fetching user profile:")
+            # print(error)
+            # raise ValueError("Failed to retrieve user profile.")
 
-        profile = profile_response.json()
+        # if profile_response.status_code == 401:
+        #     raise ValueError("Invalid or expired user token.")
 
-        response = await client.request(
-            method,
-            path,
-            params=params,
-            json=body,
-            headers=headers
-        )
+            if profile_response.status_code != 200:
+                print("Profile error:", profile_response.text)
+                raise ValueError(
+                    f"Profile authentication failed: "
+                    f"{profile_response.text}"
+                )
 
-        if response.status_code >= 400:
-            raise ValueError(
-                f"Backend error {response.status_code}: "
-                f"{response.text}"
+            profile = profile_response.json()
+
+            response = await client.request(
+                method,
+                path,
+                params=params,
+                json=body,
+                headers=headers
             )
+            print("Backend status:", response.status_code)
+            print("Backend response:", response.text)
 
-        return response.json(), profile
+            if response.status_code >= 400:
+                raise ValueError(
+                    f"Backend error {response.status_code}: "
+                    f"{response.text}"
+                )
+            print("========== MCP DEBUG END ==========\n")
+
+            return response.json(), profile_response.json()
+        except Exception as error:
+            print("MCP BACKEND EXCEPTION:", repr(error))
+            raise
 
 
 # TOOL 1
