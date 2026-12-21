@@ -6,6 +6,7 @@ from app import models
 from app.routes.restaurants import router as restaurant_router
 from app.routes.cart import router as cart_router
 from app.routes.orders import router as order_router
+from app.routes.profile import router as profile_router
 app = FastAPI(
     title="Twiggy Gennie API",
     description="AI-powered food ordering application",
@@ -26,6 +27,7 @@ app.include_router(restaurant_router)
 app.include_router(order_router)
 # app.include_router(restaurant.router)
 app.include_router(cart_router)
+app.include_router(profile_router)
 # app.include_router(user.router)
 
 @app.get("/")
