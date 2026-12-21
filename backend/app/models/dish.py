@@ -7,18 +7,46 @@ from sqlalchemy.orm import relationship
 class Dish(Base):
     __tablename__ = "dishes"
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(255), nullable=False)
-    description = Column(Text, nullable=True)
-    price = Column(Float, nullable=False)
-    is_veg = Column(Boolean, default=True, nullable=False)
-    is_jain = Column(Boolean, default=False, nullable=False)
-    spice_level = Column(Integer, default=1)
-    # image_url = Column(String(255), nullable=True)
-    restaurant_id = Column(Integer, ForeignKey("restaurants.id"), nullable=False)
-    is_available = Column(Boolean, default=True, nullable=False)
-    ingredients = Column(JSON, default=list, nullable=False)
-    allergens = Column(JSON, default=list, nullable=False)
-    prep_time = Column(Integer, default=15, nullable=False)  # in minutes
+    id = Column(String(10), primary_key=True)
 
-    restaurant = relationship("Restaurant", back_populates="dishes")
+    restaurant_id = Column(
+        String(10),
+        ForeignKey("restaurants.id"),
+        nullable=False,
+        index=True
+    )
+
+    name = Column(String(200), nullable=False)
+
+    veg_type = Column(
+        String(20),
+        nullable=False
+    )
+
+    jain_friendly = Column(
+        Boolean,
+        default=False,
+        nullable=False
+    )
+
+    spice_level = Column(Integer, nullable=False)
+
+    allergens = Column(
+        JSON,
+        default=list,
+        nullable=False
+    )
+
+    price = Column(Float, nullable=False)
+
+    prep_minutes = Column(Integer, nullable=False)
+
+    rating = Column(Float, nullable=False)
+
+    is_available = Column(
+        Boolean,
+        default=True,
+        nullable=False
+    )
+
+    restaurant = relationship("Restaurant")

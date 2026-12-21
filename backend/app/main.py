@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
+from app.routes import evaluation
+from app.database import Base, engine
+from app import models
 app = FastAPI(
     title="Twiggy Gennie API",
     description="AI-powered food ordering application",
@@ -15,6 +17,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+Base.metadata.create_all(bind=engine)
+app.include_router(evaluation.router)
+# app.include_router(order.router)
+# app.include_router(restaurant.router)
+# app.include_router(user.router)
 
 @app.get("/")
 def home():
