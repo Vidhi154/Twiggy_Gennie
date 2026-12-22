@@ -6,6 +6,7 @@ import {
   ShoppingBag,
   Sparkles,
   Utensils,
+  Package,
 } from "lucide-react";
 
 import {

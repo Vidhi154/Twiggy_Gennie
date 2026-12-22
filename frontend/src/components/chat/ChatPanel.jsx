@@ -22,16 +22,10 @@ export default function ChatPanel({
   error,
   confirmationId,
   orderPreview,
-  placedOrder,
   onSend,
   onConfirmOrder,
   onRefreshPreview,
   onCancelPreview,
-  trackedOrder,
-trackingLoading,
-trackingError,
-onTrackOrder,
-onRefreshTracking,
 }) {
   const messagesRef = useRef(null);
 
@@ -121,22 +115,16 @@ onRefreshTracking,
         </div>
       )}
 
-      <OrderConfirmation
-        confirmationId={confirmationId}
-        orderPreview={orderPreview}
-        placedOrder={placedOrder}
-        loading={loading}
-        onConfirm={onConfirmOrder}
-        onRefreshPreview={onRefreshPreview}
-        onCancel={onCancelPreview}
-        trackedOrder={trackedOrder}
-  trackingLoading={trackingLoading}
-  trackingError={trackingError}
-  onTrack={onTrackOrder}
-  onRefreshTracking={onRefreshTracking}
-      />
-
-      
+      {confirmationId && (
+        <OrderConfirmation
+          confirmationId={confirmationId}
+          orderPreview={orderPreview}
+          loading={loading}
+          onConfirm={onConfirmOrder}
+          onRefreshPreview={onRefreshPreview}
+          onCancel={onCancelPreview}
+        />
+      )}
 
       <form
         className="composer"

@@ -4,6 +4,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Utensils,
+  Package,
 } from "lucide-react";
 
 export default function Sidebar({
@@ -55,6 +56,13 @@ export default function Sidebar({
         {itemCount > 0 && (
           <span className="nav-count">{itemCount}</span>
         )}
+      </button>
+      <button
+        className={`nav-item ${activeTab === "orders" ? "active" : ""}`}
+        onClick={() => setActiveTab("orders")}
+      >
+        <Package size={18} />
+        My orders
       </button>
 
       <div className="sidebar-bottom">

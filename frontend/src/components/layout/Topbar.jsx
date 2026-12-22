@@ -11,7 +11,9 @@ export default function Topbar({
         <div className="topbar-title">
           {activeTab === "chat"
             ? "Genie assistant"
-            : "Your shopping cart"}
+            : activeTab === "orders"
+              ? "My orders"
+              : "Your shopping cart"}
         </div>
 
         <div className="topbar-subtitle">

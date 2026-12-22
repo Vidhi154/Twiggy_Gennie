@@ -1075,7 +1075,6 @@
 
 // export default App;
 import {
-  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -1087,7 +1086,7 @@ import Topbar from "./components/layout/Topbar";
 import RightPanel from "./components/layout/RightPanel";
 import ChatPanel from "./components/chat/ChatPanel";
 import CartPage from "./components/cart/CartPage";
-
+import OrdersPage from "./components/orders/OrderPage";
 import {
   createApi,
   fetchProfile,
@@ -1171,12 +1170,8 @@ export default function App() {
     useState(null);
 
   const [orderPreview, setOrderPreview] = useState(null);
-  const [placedOrder, setPlacedOrder] = useState(null);
   const [activeTab, setActiveTab] = useState("chat");
   const [error, setError] = useState("");
-  const [trackedOrder, setTrackedOrder] = useState(null);
-const [trackingLoading, setTrackingLoading] = useState(false);
-const [trackingError, setTrackingError] = useState("");
 
   const api = useMemo(
     () => createApi(token),
@@ -1191,47 +1186,6 @@ const [trackingError, setTrackingError] = useState("");
   const total = useMemo(
     () => getCartTotal(cart, items),
     [cart, items]
-  );
-
-  const fetchOrderTracking = useCallback(
-    async (orderId, showLoader = true) => {
-      if (!orderId) return;
-
-      if (showLoader) {
-        setTrackingLoading(true);
-      }
-
-      setTrackingError("");
-
-      try {
-        const response = await api.get(
-          `/api/orders/${orderId}`
-        );
-
-        setTrackedOrder(response.data);
-
-        setPlacedOrder((previous) =>
-          previous
-            ? {
-                ...previous,
-                status: response.data.status,
-              }
-            : previous
-        );
-      } catch (err) {
-        console.error("Order tracking failed:", err);
-
-        setTrackingError(
-          err.response?.data?.detail ||
-          "Could not fetch the latest order status."
-        );
-      } finally {
-        if (showLoader) {
-          setTrackingLoading(false);
-        }
-      }
-    },
-    [api]
   );
 
   useEffect(() => {
@@ -1278,19 +1232,6 @@ const [trackingError, setTrackingError] = useState("");
       active = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (!placedOrder?.id) return undefined;
-
-    const orderId = placedOrder.id;
-    const intervalId = window.setInterval(() => {
-      fetchOrderTracking(orderId, false);
-    }, 10000);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, [placedOrder?.id, fetchOrderTracking]);
 
   async function handleAuthenticated(accessToken) {
     const cleanToken = accessToken.trim();
@@ -1357,7 +1298,6 @@ const [trackingError, setTrackingError] = useState("");
     setCart(null);
     setConfirmationId(null);
     setOrderPreview(null);
-    setPlacedOrder(null);
     setError(
       detail || "Your session expired. Please sign in again."
     );
@@ -1429,33 +1369,33 @@ const [trackingError, setTrackingError] = useState("");
             if (payload.confirmation_id) {
               setConfirmationId(payload.confirmation_id);
               setOrderPreview(payload);
-              setPlacedOrder(null);
             }
           }
 
         if (call.tool === "place_order") {
           const payload = parseToolPayload(call.result);
 
-          setPlacedOrder({
-            id:
-              payload.order_id ??
-              payload.id ??
-              null,
-
-            restaurant:
-              payload.restaurant ?? null,
-
-            total:
-              payload.total ??
-              payload.total_amount ??
-              null,
-
-            status:
-              payload.status ?? "PLACED",
-          });
-
           setConfirmationId(null);
           setOrderPreview(null);
+
+          const orderId = payload.order_id ?? payload.id;
+          const orderTotal =
+            payload.total ?? payload.total_amount;
+
+          if (orderId != null) {
+            setMessages((previous) => [
+              ...previous,
+              {
+                role: "assistant",
+                content:
+                  `Order #${orderId} was placed successfully.` +
+                  (orderTotal != null
+                    ? ` Total: ₹${Number(orderTotal).toFixed(2)}.`
+                    : "") +
+                  " You can track it under My orders.",
+              },
+            ]);
+          }
         }
       }
 
@@ -1500,17 +1440,6 @@ const [trackingError, setTrackingError] = useState("");
 
     const order = response.data;
 
-    setPlacedOrder({
-      id: order.order_id,
-      restaurant: order.restaurant || orderPreview?.restaurant,
-      total: order.total,
-      status: order.status,
-       estimated_distance_km: order.estimated_distance_km,
-  estimated_prep_minutes: order.estimated_prep_minutes,
-  estimated_delivery_minutes: order.estimated_delivery_minutes,
-  estimated_delivery_at: order.estimated_delivery_at,
-    });
-
     setConfirmationId(null);
     setOrderPreview(null);
 
@@ -1521,7 +1450,8 @@ const [trackingError, setTrackingError] = useState("");
         content:
           `Your order has been placed successfully! ` +
           `Order ID: #${order.order_id}. ` +
-          `Total: ₹${Number(order.total).toFixed(2)}.`,
+          `Total: ₹${Number(order.total).toFixed(2)}. ` +
+          `Track it anytime under My orders.`,
       },
     ]);
 
@@ -1539,22 +1469,6 @@ const [trackingError, setTrackingError] = useState("");
   }
 }
 
-
-
-async function trackMyOrder() {
-  if (!placedOrder?.id) {
-    setTrackingError("Order ID is not available.");
-    return;
-  }
-
-  await fetchOrderTracking(placedOrder.id);
-}
-
-async function refreshOrderTracking() {
-  if (!placedOrder?.id) return;
-
-  await fetchOrderTracking(placedOrder.id);
-}
 
 
 function cancelPreview() {
@@ -1681,7 +1595,6 @@ async function refreshPreview() {
 
     setOrderPreview(response.data);
     setConfirmationId(response.data.confirmation_id);
-    setPlacedOrder(null);
 
   } catch (err) {
     setError(
@@ -1745,7 +1658,6 @@ async function refreshPreview() {
     setToolCalls([]);
     setConfirmationId(null);
     setOrderPreview(null);
-    setPlacedOrder(null);
     setActiveTab("chat");
     setError("");
   }
@@ -1785,18 +1697,12 @@ async function refreshPreview() {
             error={error}
             confirmationId={confirmationId}
             orderPreview={orderPreview}
-            placedOrder={placedOrder}
             onSend={sendMessage}
             onConfirmOrder={confirmOrder}
             onRefreshPreview={refreshPreview}
             onCancelPreview={cancelPreview}
-            trackedOrder={trackedOrder}
-  trackingLoading={trackingLoading}
-  trackingError={trackingError}
-  onTrackOrder={trackMyOrder}
-  onRefreshTracking={refreshOrderTracking}
           />
-        ) : (
+        ) : activeTab === "cart" ? (
           <CartPage
             items={items}
             total={total}
@@ -1809,6 +1715,12 @@ async function refreshPreview() {
               setActiveTab("chat");
               refreshPreview();
             }}
+          />
+        ) : (
+          <OrdersPage
+            api={api}
+            onOpenCart={() => setActiveTab("cart")}
+            onCartUpdated={() => loadCart()}
           />
         )}
       </main>
