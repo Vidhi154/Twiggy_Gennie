@@ -468,6 +468,7 @@ def calculate_delivery_estimate(user, restaurant, cart):
 class PlaceOrderRequest(BaseModel):
     confirmation_id: str
     confirmed: bool
+    high_value_confirmed: bool = False
 
 
 def get_cart(db: Session, user: User):
@@ -682,6 +683,14 @@ def place_order(
         )
 
     total = calculate_total(cart)
+    if total > 2000 and not data.high_value_confirmed:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "This order exceeds ₹2,000. "
+                "Additional explicit approval is required."
+            )
+        )
 
    
     estimate = calculate_delivery_estimate(

@@ -122,13 +122,14 @@ def add_to_cart(
     ).first()
 
     if existing_item:
-        existing_item.quantity += data.quantity
+        new_quantity = existing_item.quantity + data.quantity
 
-        if existing_item.quantity > 20:
+        if new_quantity > 20:
             raise HTTPException(
                 status_code=400,
                 detail="Maximum quantity per dish is 20"
             )
+        existing_item.quantity = new_quantity
     else:
         db.add(CartItem(
             cart_id=cart.id,
@@ -163,6 +164,20 @@ def update_cart_item(
         raise HTTPException(
             status_code=404,
             detail="Cart item not found"
+        )
+    dish = db.get(Dish, dish_id)
+    if dish is None or not dish.is_available:
+        raise HTTPException(
+            status_code=400,
+            detail="Dish is currently unavailable"
+        )
+    
+    restaurant = db.get(Restaurant, dish.restaurant_id)
+
+    if restaurant is None or not restaurant.is_open:
+        raise HTTPException(
+            status_code=400,
+            detail="Restaurant is currently closed"
         )
 
     validation = validate_dish_for_user(user, item.dish)

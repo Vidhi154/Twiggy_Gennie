@@ -1409,7 +1409,9 @@ button:disabled {
   background: #fff;
   border-left: 1px solid #e9ebe5;
   padding: 26px 20px;
-  min-height: 100vh;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .panel-heading {
@@ -1549,6 +1551,13 @@ button:disabled {
 
 .tools-heading {
   margin-bottom: 15px;
+}
+
+.tool-activity-list {
+  max-height: min(35vh, 320px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .activity-live {

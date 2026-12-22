@@ -360,109 +360,96 @@ async def run_genie(
                     # Preserve Gemini's tool-call message.
                     contents.append(response.candidates[0].content)
 
+                    
                     function_parts = []
 
                     for function_call in function_calls:
                         name = function_call.name
                         arguments = dict(function_call.args or {})
 
-                        # Application-side order confirmation gate.
+                        # Safety: Gemini must never place an order directly.
                         if name == "place_order":
-                            # requested_id = arguments.get(
-                            #     "confirmation_id"
-                            # )
+                            tool_output = {
+                                "success": False,
+                                "error": (
+                                    "Order placement requires explicit "
+                                    "frontend confirmation."
+                                )
+                            }
 
-                            # if (
-                            #     not approved_confirmation_id
-                            #     or requested_id != approved_confirmation_id
-                            # ):
+                            tool_trace.append({
+                                "tool": name,
+                                "arguments": {
+                                    "confirmation_id": "***"
+                                },
+                                "status": "blocked",
+                                "result": tool_output
+                            })
+
+                        else:
+                            try:
+                                print("\n========== GEMINI TOOL CALL ==========")
+                                print("Tool:", name)
+                                print("Arguments:", arguments)
+
+                                result = await session.call_tool(
+                                    name,
+                                    arguments=arguments
+                                )
+
+                                tool_output = tool_response_text(result)
+
+                                print("MCP isError:", result.is_error)
+                                print("Tool output:", tool_output)
+                                print("=====================================\n")
+
+                                tool_trace.append({
+                                    "tool": name,
+                                    "arguments": arguments,
+                                    "status": (
+                                        "error" if result.is_error
+                                        else "success"
+                                    ),
+                                    "result": tool_output
+                                })
+
+                            except Exception as error:
+                                import traceback
+
+                                print("\n========== TOOL EXCEPTION ==========")
+                                print("Tool:", name)
+                                print("Arguments:", arguments)
+                                print("Exception:", repr(error))
+                                traceback.print_exc()
+                                print("====================================\n")
+
                                 tool_output = {
                                     "success": False,
-                                    "error": (
-                                        "Order placement blocked. "
-                                        "The user must explicitly approve "
-                                        "the exact pending confirmation."
-                                    )
+                                    "error": str(error)
                                 }
 
                                 tool_trace.append({
                                     "tool": name,
-                                    "arguments": {
-                                        "confirmation_id": "***"
-                                    },
-                                    "status": "blocked",
+                                    "arguments": arguments,
+                                    "status": "error",
                                     "result": tool_output
                                 })
 
-                                function_parts.append(
-                                    types.Part.from_function_response(
-                                        name=name,
-                                        response={"result": tool_output}
-                                    )
-                                )
-                                continue
-
-                        
-                    try:
-                        print("\n========== GEMINI TOOL CALL ==========")
-                        print("Tool:", name)
-                        print("Arguments:", arguments)
-
-                        result = await session.call_tool(
-                            name,
-                            arguments=arguments
+                        function_parts.append(
+                            types.Part.from_function_response(
+                                name=name,
+                                response={"result": tool_output}
+                            )
                         )
 
-                        tool_output = tool_response_text(result)
-
-                        print("MCP isError:", result.is_error)
-                        print("Tool output:", tool_output)
-                        print("=====================================\n")
-
-                        tool_trace.append({
-                            "tool": name,
-                            "arguments": arguments,
-                            "status": "error" if result.is_error else "success",
-                            "result": tool_output
-                        })
-                        
-
-                    except Exception as error:
-                        import traceback
-
-                        print("\n========== TOOL EXCEPTION ==========")
-                        print("Tool:", name)
-                        print("Arguments:", arguments)
-                        print("Exception:", repr(error))
-                        traceback.print_exc()
-                        print("====================================\n")
-
-                        tool_output = {
-                            "success": False,
-                            "error": str(error)
-                        }
-
-                        tool_trace.append({
-                            "tool": name,
-                            "arguments": arguments,
-                            "status": "error",
-                            "result": tool_output
-                        })
-
-                    function_parts.append(
-                        types.Part.from_function_response(
-                            name=name,
-                            response={"result": tool_output}
-                        )
-                    )
-
-
+                    # Send all tool responses back to Gemini together.
                     contents.append(
                         types.Content(
                             role="user",
                             parts=function_parts
                         )
                     )
+
 
                 return {
                     "reply": (

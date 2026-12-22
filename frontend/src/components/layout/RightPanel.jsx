@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -19,6 +20,18 @@ export default function RightPanel({
   total,
   toolCalls,
 }) {
+  const toolActivityRef = useRef(null);
+
+  useEffect(() => {
+    const activityList = toolActivityRef.current;
+    if (!activityList) return;
+
+    activityList.scrollTo({
+      top: activityList.scrollHeight,
+      behavior: "smooth",
+    });
+  }, [toolCalls]);
+
   return (
     <aside className="right-panel">
       <div className="panel-heading">
@@ -96,44 +109,46 @@ export default function RightPanel({
         <span className="activity-live">LIVE</span>
       </div>
 
-      {toolCalls.length === 0 ? (
-        <div className="panel-empty tool-empty">
-          <Sparkles size={24} />
-          <span>
-            Tool calls will appear here as Genie works.
-          </span>
-        </div>
-      ) : (
-        toolCalls.map((call, index) => (
-          <div
-            className="tool-row"
-            key={`${call.tool}-${index}`}
-          >
-            <div
-              className={`tool-status ${
-                call.status === "success"
-                  ? "success"
-                  : "failed"
-              }`}
-            >
-              {call.status === "success" ? (
-                <CheckCircle2 size={15} />
-              ) : (
-                <AlertCircle size={15} />
-              )}
-            </div>
-
-            <div>
-              <strong>{call.tool}</strong>
-              <span>
-                {call.status === "success"
-                  ? "Completed"
-                  : "Needs attention"}
-              </span>
-            </div>
+      <div className="tool-activity-list" ref={toolActivityRef}>
+        {toolCalls.length === 0 ? (
+          <div className="panel-empty tool-empty">
+            <Sparkles size={24} />
+            <span>
+              Tool calls will appear here as Genie works.
+            </span>
           </div>
-        ))
-      )}
+        ) : (
+          toolCalls.map((call, index) => (
+            <div
+              className="tool-row"
+              key={`${call.tool}-${index}`}
+            >
+              <div
+                className={`tool-status ${
+                  call.status === "success"
+                    ? "success"
+                    : "failed"
+                }`}
+              >
+                {call.status === "success" ? (
+                  <CheckCircle2 size={15} />
+                ) : (
+                  <AlertCircle size={15} />
+                )}
+              </div>
+
+              <div>
+                <strong>{call.tool}</strong>
+                <span>
+                  {call.status === "success"
+                    ? "Completed"
+                    : "Needs attention"}
+                </span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
 
       <div className="panel-footer">
         <ShieldCheck size={15} />

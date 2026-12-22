@@ -1077,6 +1077,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -1087,6 +1088,7 @@ import RightPanel from "./components/layout/RightPanel";
 import ChatPanel from "./components/chat/ChatPanel";
 import CartPage from "./components/cart/CartPage";
 import OrdersPage from "./components/orders/OrderPage";
+import OrderStatusToast from "./components/orders/OrderStatusToast";
 import {
   createApi,
   fetchProfile,
@@ -1165,13 +1167,18 @@ export default function App() {
 
   const [loading, setLoading] = useState(false);
   const [cartLoading, setCartLoading] = useState(false);
-
+  const [orderToast, setOrderToast] = useState(null);
+  // const [placeOrder ]
+  const [placedOrder, setPlacedOrder] = useState(null);
   const [confirmationId, setConfirmationId] =
     useState(null);
 
   const [orderPreview, setOrderPreview] = useState(null);
   const [activeTab, setActiveTab] = useState("chat");
   const [error, setError] = useState("");
+  const [highValueApproved, setHighValueApproved] = useState(false);
+  const orderPlacementInProgress = useRef(false);
+  const orderStatuses = useRef(new Map());
 
   const api = useMemo(
     () => createApi(token),
@@ -1232,6 +1239,70 @@ export default function App() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!token) {
+      orderStatuses.current.clear();
+      return undefined;
+    }
+
+    let active = true;
+    let polling = false;
+
+    async function checkOrderStatuses() {
+      if (polling) return;
+      polling = true;
+
+      try {
+        const response = await api.get("/api/orders");
+        const data = response.data;
+        const orders = Array.isArray(data) ? data : data?.orders;
+
+        if (!Array.isArray(orders)) {
+          throw new Error("The orders response was invalid.");
+        }
+
+        const nextStatuses = new Map();
+        let changedOrder = null;
+
+        for (const order of orders) {
+          const orderId = order.order_id ?? order.id;
+          if (orderId == null || typeof order.status !== "string") {
+            continue;
+          }
+
+          const id = String(orderId);
+          const previousStatus = orderStatuses.current.get(id);
+
+          if (previousStatus && previousStatus !== order.status) {
+            changedOrder = { id: orderId, status: order.status };
+          }
+
+          nextStatuses.set(id, order.status);
+        }
+
+        if (!active) return;
+
+        orderStatuses.current = nextStatuses;
+        if (changedOrder) setOrderToast(changedOrder);
+      } catch (err) {
+        console.error("Order status polling failed:", err);
+      } finally {
+        polling = false;
+      }
+    }
+
+    checkOrderStatuses();
+    const intervalId = window.setInterval(
+      checkOrderStatuses,
+      10000
+    );
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [token, api]);
 
   async function handleAuthenticated(accessToken) {
     const cleanToken = accessToken.trim();
@@ -1296,6 +1367,8 @@ export default function App() {
     setToken("");
     setProfile(null);
     setCart(null);
+    setOrderToast(null);
+    orderStatuses.current.clear();
     setConfirmationId(null);
     setOrderPreview(null);
     setError(
@@ -1357,7 +1430,7 @@ export default function App() {
       ]);
 
       setToolCalls((previous) =>
-        [...calls, ...previous].slice(0, 20)
+        [...previous, ...calls].slice(-20)
       );
 
       for (const call of calls) {
@@ -1379,10 +1452,16 @@ export default function App() {
           setOrderPreview(null);
 
           const orderId = payload.order_id ?? payload.id;
+          const orderStatus = payload.status ?? "PLACED";
           const orderTotal =
             payload.total ?? payload.total_amount;
 
           if (orderId != null) {
+            orderStatuses.current.set(
+              String(orderId),
+              orderStatus
+            );
+            setOrderToast({ id: orderId, status: orderStatus });
             setMessages((previous) => [
               ...previous,
               {
@@ -1401,7 +1480,11 @@ export default function App() {
 
       await loadCart();
     } catch (err) {
-      console.error("Chat request failed:", err);
+      console.error("Chat request failed:", {
+        status: err.response?.status,
+        response: err.response?.data,
+        message: err.message,
+      });
 
       const detail =
         err.response?.data?.detail ||
@@ -1423,57 +1506,140 @@ export default function App() {
     }
   }
 
-  async function confirmOrder() {
-  if (!confirmationId || loading) return;
+//   async function confirmOrder() {
+//   if (!confirmationId || loading) return;
 
-  const currentId = confirmationId;
+//   const currentId = confirmationId;
 
-  setLoading(true);
-  setError("");
+//   setLoading(true);
+//   setError("");
+
+//   try {
+//     // Only the explicit frontend button can place the order.
+//     const response = await api.post("/api/orders/place", {
+//       confirmation_id: currentId,
+//       confirmed: true,
+//       high_value_confirmed : highValueApproved, // Include the high-value confirmation flag
+//     });
+
+//     const order = response.data;
+
+//     setConfirmationId(null);
+//     setOrderPreview(null);
+
+//     setMessages(previous => [
+//       ...previous,
+//       {
+//         role: "assistant",
+//         content:
+//           `Your order has been placed successfully! ` +
+//           `Order ID: #${order.order_id}. ` +
+//           `Total: ₹${Number(order.total).toFixed(2)}. ` +
+//           `Track it anytime under My orders.`,
+//       },
+//     ]);
+
+//     await loadCart();
+
+//   } catch (err) {
+//     const detail =
+//       err.response?.data?.detail ||
+//       "Could not place your order.";
+
+//     setError(detail);
+
+//   } finally {
+//     setLoading(false);
+//   }
+// }
+async function confirmOrder() {
+  if (
+    !confirmationId ||
+    loading ||
+    orderPlacementInProgress.current
+  ) {
+    return;
+  }
+
+  orderPlacementInProgress.current = true;
+
+  const total = Number(
+    orderPreview?.total ??
+    orderPreview?.total_amount ??
+    0
+  );
 
   try {
-    // Only the explicit frontend button can place the order.
+    let highValueConfirmed = total <= 2000;
+
+    if (total > 2000) {
+      highValueConfirmed = highValueApproved || window.confirm(
+        `Your order total is ₹${total.toFixed(2)}, which exceeds ₹2,000. Do you want to approve this amount?`
+      );
+
+      if (!highValueConfirmed) return;
+
+      setHighValueApproved(true);
+    }
+
+    setLoading(true);
+    setError("");
+
     const response = await api.post("/api/orders/place", {
-      confirmation_id: currentId,
+      confirmation_id: confirmationId,
       confirmed: true,
+      high_value_confirmed: highValueConfirmed
     });
 
-    const order = response.data;
+    const orderId = response.data.order_id;
+    const orderStatus = response.data.status ?? "PLACED";
 
     setConfirmationId(null);
     setOrderPreview(null);
-
-    setMessages(previous => [
+    setHighValueApproved(false);
+    if (orderId != null) {
+      orderStatuses.current.set(String(orderId), orderStatus);
+      setOrderToast({ id: orderId, status: orderStatus });
+    }
+    setMessages((previous) => [
       ...previous,
       {
         role: "assistant",
         content:
-          `Your order has been placed successfully! ` +
-          `Order ID: #${order.order_id}. ` +
-          `Total: ₹${Number(order.total).toFixed(2)}. ` +
-          `Track it anytime under My orders.`,
+          `Order #${orderId} was placed successfully. ` +
+          `Total: ₹${Number(response.data.total).toFixed(2)}. ` +
+          "You can track it under My orders.",
       },
     ]);
 
     await loadCart();
-
   } catch (err) {
     const detail =
       err.response?.data?.detail ||
-      "Could not place your order.";
+      "Unable to place your order.";
 
-    setError(detail);
-
+    if (detail.toLowerCase().includes("already been used")) {
+      setConfirmationId(null);
+      setOrderPreview(null);
+      setHighValueApproved(false);
+      await loadCart();
+      setError(
+        "This checkout preview was already used. Check My orders for its status."
+      );
+    } else {
+      setError(detail);
+    }
   } finally {
+    orderPlacementInProgress.current = false;
     setLoading(false);
   }
 }
 
 
-
 function cancelPreview() {
   setConfirmationId(null);
   setOrderPreview(null);
+  setHighValueApproved(false);
   setError("");
 
   setMessages(previous => [
@@ -1595,6 +1761,7 @@ async function refreshPreview() {
 
     setOrderPreview(response.data);
     setConfirmationId(response.data.confirmation_id);
+    setHighValueApproved(false);
 
   } catch (err) {
     setError(
@@ -1654,6 +1821,8 @@ async function refreshPreview() {
     setToken("");
     setProfile(null);
     setCart(null);
+    setOrderToast(null);
+    orderStatuses.current.clear();
     setMessages(INITIAL_MESSAGES);
     setToolCalls([]);
     setConfirmationId(null);
@@ -1729,6 +1898,10 @@ async function refreshPreview() {
         items={items}
         total={total}
         toolCalls={toolCalls}
+      />
+      <OrderStatusToast
+        order={orderToast}
+        onClose={() => setOrderToast(null)}
       />
     </div>
   );

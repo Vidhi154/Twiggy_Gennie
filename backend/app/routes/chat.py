@@ -33,9 +33,27 @@ async def chat_with_genie(
 
         return result
 
+    
     except Exception as error:
+        import traceback
+
         logger.exception("GENIE AGENT FAILED")
+
+        print("\n========== FULL GENIE ERROR ==========")
+        print("Error:", repr(error))
+
+        if isinstance(error, BaseExceptionGroup):
+            for index, sub_error in enumerate(error.exceptions, 1):
+                print(f"\n--- SUB-EXCEPTION {index} ---")
+                traceback.print_exception(sub_error)
+
+        else:
+            traceback.print_exc()
+
+        print("======================================\n")
+
         raise HTTPException(
             status_code=500,
             detail=f"Genie agent error: {str(error)}"
         )
+

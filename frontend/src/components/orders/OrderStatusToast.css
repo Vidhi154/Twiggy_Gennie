@@ -1,0 +1,68 @@
+.order-status-toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 9999;
+
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+
+  width: 350px;
+  max-width: calc(100vw - 32px);
+
+  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #e8e8e8;
+  border-radius: 14px;
+
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.14);
+
+  animation: toast-slide-in 0.3s ease-out;
+}
+
+.toast-icon {
+  font-size: 27px;
+}
+
+.toast-content {
+  flex: 1;
+}
+
+.toast-content strong {
+  display: block;
+  font-size: 15px;
+  color: #222;
+  margin-bottom: 5px;
+}
+
+.toast-content p {
+  font-size: 13px;
+  color: #666;
+  margin: 0 0 8px;
+}
+
+.toast-content span {
+  font-size: 11px;
+  color: #888;
+}
+
+.order-status-toast button {
+  border: none;
+  background: transparent;
+  font-size: 22px;
+  color: #888;
+  cursor: pointer;
+}
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
