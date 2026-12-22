@@ -28,6 +28,15 @@ class Order(Base):
         default="PLACED",
         nullable=False
     )
+    
+    estimated_distance_km = Column(Float, default=0.0)
+
+    estimated_prep_minutes = Column(Integer, default=0)
+
+    estimated_delivery_minutes = Column(Integer, default=0)
+
+    estimated_delivery_at = Column(DateTime(timezone=True))
+
 
     created_at = Column(
         DateTime(timezone=True),

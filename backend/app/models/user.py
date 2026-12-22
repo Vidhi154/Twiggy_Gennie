@@ -13,8 +13,11 @@ class User(Base):
     hashed_password = Column(String(255), nullable=True)
 
     city = Column(String(100), nullable=False)
+    
 
     address = Column(String(500), nullable=True)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
 
     diet = Column(String(30), default="veg", nullable=False)
 
