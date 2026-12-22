@@ -367,13 +367,13 @@
 import hashlib
 import json
 import secrets
-
+import math
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session, selectinload
-
+# from app.ser
 from app.database import get_db
 from app.core.auth import get_current_user
 from app.models.user import User
@@ -381,11 +381,89 @@ from app.models.cart import Cart
 from app.models.restaurant import Restaurant
 from app.models.order import Order, OrderItem, OrderConfirmation
 from app.guardrails.dietary import validate_dish_for_user
-from app.services.order_simulator import advance_order
+from app.services.order_simulator import advance_order , update_order_status
 
 
 router = APIRouter(prefix="/api/orders", tags=["Orders"])
 
+
+def calculate_distance_km(lat1, lon1, lat2, lon2):
+    """
+    Calculate distance between two coordinates
+    using the Haversine formula.
+    """
+
+    earth_radius = 6371.0
+
+    lat1 = math.radians(float(lat1))
+    lon1 = math.radians(float(lon1))
+    lat2 = math.radians(float(lat2))
+    lon2 = math.radians(float(lon2))
+
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(lat1)
+        * math.cos(lat2)
+        * math.sin(dlon / 2) ** 2
+    )
+
+    c = 2 * math.atan2(
+        math.sqrt(a),
+        math.sqrt(1 - a)
+    )
+
+    return round(earth_radius * c, 2)
+
+
+def calculate_delivery_estimate(user, restaurant, cart):
+    """
+    Estimate preparation time, travel distance,
+    travel time and total delivery ETA.
+    """
+
+    prep_minutes = max(
+        (
+            item.dish.prep_minutes or 0
+            for item in cart.items
+        ),
+        default=0
+    )
+
+    location_available = all([
+        user.latitude is not None,
+        user.longitude is not None,
+        restaurant.lat is not None,
+        restaurant.lng is not None,
+    ])
+
+    distance_km = 0.0
+    delivery_minutes = 0
+
+    if location_available:
+        distance_km = calculate_distance_km(
+            user.latitude,
+            user.longitude,
+            restaurant.lat,
+            restaurant.lng
+        )
+
+        # Assumed average delivery speed: 25 km/hour.
+        delivery_minutes = math.ceil(
+            (distance_km / 25) * 60
+        )
+
+    total_eta_minutes = prep_minutes + delivery_minutes
+
+    return {
+        "distance_km": distance_km,
+        "prep_minutes": prep_minutes,
+        "delivery_minutes": delivery_minutes,
+        "total_eta_minutes": total_eta_minutes,
+        "location_available": location_available,
+    }
 
 class PlaceOrderRequest(BaseModel):
     confirmation_id: str
@@ -468,13 +546,23 @@ def validate_cart(db: Session, user: User, cart: Cart):
     return restaurant
 
 
-def serialize_order(order: Order):
+
+def serialize_order(order: Order, db: Session):
+    restaurant = db.get(Restaurant, order.restaurant_id)
+
     return {
         "order_id": order.id,
         "restaurant_id": order.restaurant_id,
+        "restaurant": restaurant.name if restaurant else None,
         "total_amount": order.total_amount,
         "status": order.status,
         "created_at": order.created_at,
+
+        "estimated_distance_km": order.estimated_distance_km,
+        "estimated_prep_minutes": order.estimated_prep_minutes,
+        "estimated_delivery_minutes": order.estimated_delivery_minutes,
+        "estimated_delivery_at": order.estimated_delivery_at,
+
         "items": [
             {
                 "dish_id": item.dish_id,
@@ -483,11 +571,12 @@ def serialize_order(order: Order):
                 "quantity": item.quantity,
                 "line_total": round(
                     item.price * item.quantity, 2
-                )
+                ),
             }
             for item in order.items
-        ]
+        ],
     }
+
 
 
 # --------------------------------------------------
@@ -594,12 +683,30 @@ def place_order(
 
     total = calculate_total(cart)
 
+   
+    estimate = calculate_delivery_estimate(
+        user,
+        restaurant,
+        cart
+    )
+
+    now = datetime.now(timezone.utc)
+
     order = Order(
         user_id=user.id,
         restaurant_id=cart.restaurant_id,
         total_amount=total,
-        status="PLACED"
+        status="PLACED",
+
+        estimated_distance_km=estimate["distance_km"],
+        estimated_prep_minutes=estimate["prep_minutes"],
+        estimated_delivery_minutes=estimate["delivery_minutes"],
+
+        estimated_delivery_at=now + timedelta(
+            minutes=estimate["total_eta_minutes"]
+        ),
     )
+
 
     db.add(order)
     db.flush()
@@ -631,7 +738,13 @@ def place_order(
         "restaurant_id": order.restaurant_id,
         "restaurant": restaurant.name,
         "total": order.total_amount,
-        "status": order.status
+        "status": order.status,
+
+        "estimated_distance_km": order.estimated_distance_km,
+        "estimated_prep_minutes": order.estimated_prep_minutes,
+        "estimated_delivery_minutes": order.estimated_delivery_minutes,
+        "estimated_delivery_at": order.estimated_delivery_at,
+        "location_available": estimate["location_available"],
     }
 
 
@@ -651,11 +764,15 @@ def get_my_orders(
         .order_by(Order.created_at.desc())
         .all()
     )
+    for order in orders:
+        update_order_status(order)
+
+    db.commit()
 
     return {
         "count": len(orders),
         "orders": [
-            serialize_order(order)
+            serialize_order(order, db)
             for order in orders
         ]
     }
@@ -686,8 +803,11 @@ def get_order(
             status_code=404,
             detail="Order not found."
         )
+    update_order_status(order)
+    db.commit()
+    db.refresh(order)
 
-    return serialize_order(order)
+    return serialize_order(order , db)
 
 
 # --------------------------------------------------

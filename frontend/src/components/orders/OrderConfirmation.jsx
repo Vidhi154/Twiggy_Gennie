@@ -6,7 +6,7 @@ import {
   XCircle,
   ShoppingBag,
 } from "lucide-react";
-
+import OrderTracking from "./OrderTracking";
 export default function OrderConfirmation({
   confirmationId,
   orderPreview,
@@ -15,7 +15,12 @@ export default function OrderConfirmation({
   onConfirm,
   onRefreshPreview,
   onCancel,
-  onTrack,
+  
+  trackedOrder,
+    trackingLoading,
+    trackingError,
+    onTrack,
+    onRefreshTracking,
 }) {
   // Show order preview before placing the order
   if (confirmationId && !placedOrder) {
@@ -135,45 +140,96 @@ export default function OrderConfirmation({
   }
 
   // Show success after order placement
-  if (placedOrder) {
-    return (
-      <div className="confirmation-box success-box">
-        <div className="confirmation-heading">
-          <CheckCircle2 size={22} />
-          <strong>Order placed successfully!</strong>
-        </div>
+//   if (placedOrder) {
+//     return (
+//       <div className="confirmation-box success-box">
+//         <div className="confirmation-heading">
+//           <CheckCircle2 size={22} />
+//           <strong>Order placed successfully!</strong>
+//         </div>
 
-        <div className="order-preview-details">
-          <p>
-            <strong>Order ID:</strong> #{placedOrder.id}
-          </p>
+//         <div className="order-preview-details">
+//           <p>
+//             <strong>Order ID:</strong> #{placedOrder.id}
+//           </p>
 
-          <p>
-            <strong>Restaurant:</strong>{" "}
-            {placedOrder.restaurant || "Restaurant"}
-          </p>
+//           <p>
+//             <strong>Restaurant:</strong>{" "}
+//             {placedOrder.restaurant || "Restaurant"}
+//           </p>
 
-          <p>
-            <strong>Total:</strong> ₹
-            {Number(placedOrder.total || 0).toFixed(2)}
-          </p>
+//           <p>
+//             <strong>Total:</strong> ₹
+//             {Number(placedOrder.total || 0).toFixed(2)}
+//           </p>
 
-          <p>
-            <strong>Status:</strong> {placedOrder.status}
-          </p>
-        </div>
+//           <p>
+//             <strong>Status:</strong> {placedOrder.status}
+//           </p>
+//         </div>
 
-        <button
-          type="button"
-          className="primary-button"
-          onClick={onTrack}
-          disabled={loading}
-        >
-          Track my order
-        </button>
+//         <button
+//           type="button"
+//           className="primary-button"
+//           onClick={onTrack}
+//           disabled={loading}
+//         >
+//           Track my order
+//         </button>
+//       </div>
+//     );
+//   }
+
+if (placedOrder) {
+  return (
+    <div className="confirmation-box success-box">
+      <div className="confirmation-heading">
+        <CheckCircle2 size={22} />
+        <strong>Order placed successfully!</strong>
       </div>
-    );
-  }
+
+      <div className="order-preview-details">
+        <p>
+          <strong>Order ID:</strong> #{placedOrder.id}
+        </p>
+
+        <p>
+          <strong>Restaurant:</strong>{" "}
+          {placedOrder.restaurant || "Restaurant"}
+        </p>
+
+        <p>
+          <strong>Total:</strong> ₹
+          {Number(placedOrder.total || 0).toFixed(2)}
+        </p>
+
+        <p>
+          <strong>Status:</strong> {placedOrder.status}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        className="primary-button"
+        onClick={onTrack}
+        disabled={trackingLoading}
+      >
+        {trackingLoading
+          ? "Loading tracking..."
+          : "Track my order"}
+      </button>
+
+      {trackedOrder && (
+        <OrderTracking
+          order={trackedOrder}
+          loading={trackingLoading}
+          error={trackingError}
+          onRefresh={onRefreshTracking}
+        />
+      )}
+    </div>
+  );
+}
 
   return null;
 }

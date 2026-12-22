@@ -1074,7 +1074,12 @@
 // }
 
 // export default App;
-import { useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import AuthPage from "./components/auth/Authpage";
 import Sidebar from "./components/layout/Sidebar";
@@ -1169,6 +1174,9 @@ export default function App() {
   const [placedOrder, setPlacedOrder] = useState(null);
   const [activeTab, setActiveTab] = useState("chat");
   const [error, setError] = useState("");
+  const [trackedOrder, setTrackedOrder] = useState(null);
+const [trackingLoading, setTrackingLoading] = useState(false);
+const [trackingError, setTrackingError] = useState("");
 
   const api = useMemo(
     () => createApi(token),
@@ -1183,6 +1191,47 @@ export default function App() {
   const total = useMemo(
     () => getCartTotal(cart, items),
     [cart, items]
+  );
+
+  const fetchOrderTracking = useCallback(
+    async (orderId, showLoader = true) => {
+      if (!orderId) return;
+
+      if (showLoader) {
+        setTrackingLoading(true);
+      }
+
+      setTrackingError("");
+
+      try {
+        const response = await api.get(
+          `/api/orders/${orderId}`
+        );
+
+        setTrackedOrder(response.data);
+
+        setPlacedOrder((previous) =>
+          previous
+            ? {
+                ...previous,
+                status: response.data.status,
+              }
+            : previous
+        );
+      } catch (err) {
+        console.error("Order tracking failed:", err);
+
+        setTrackingError(
+          err.response?.data?.detail ||
+          "Could not fetch the latest order status."
+        );
+      } finally {
+        if (showLoader) {
+          setTrackingLoading(false);
+        }
+      }
+    },
+    [api]
   );
 
   useEffect(() => {
@@ -1223,13 +1272,25 @@ export default function App() {
         );
       }
     }
-
     restoreSession();
 
     return () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!placedOrder?.id) return undefined;
+
+    const orderId = placedOrder.id;
+    const intervalId = window.setInterval(() => {
+      fetchOrderTracking(orderId, false);
+    }, 10000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [placedOrder?.id, fetchOrderTracking]);
 
   async function handleAuthenticated(accessToken) {
     const cleanToken = accessToken.trim();
@@ -1422,32 +1483,6 @@ export default function App() {
     }
   }
 
-  async function createOrderPreview() {
-    if (loading) return;
-
-    setLoading(true);
-    setError("");
-    setConfirmationId(null);
-    setOrderPreview(null);
-    setPlacedOrder(null);
-
-    try {
-      const response = await api.post("/api/orders/preview");
-      const preview = response.data;
-
-      setConfirmationId(preview.confirmation_id);
-      setOrderPreview(preview);
-    } catch (err) {
-      console.error("Order preview failed:", err);
-      setError(
-        err.response?.data?.detail ||
-        "Could not prepare checkout. Please check your cart and try again."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
   async function confirmOrder() {
   if (!confirmationId || loading) return;
 
@@ -1470,6 +1505,10 @@ export default function App() {
       restaurant: order.restaurant || orderPreview?.restaurant,
       total: order.total,
       status: order.status,
+       estimated_distance_km: order.estimated_distance_km,
+  estimated_prep_minutes: order.estimated_prep_minutes,
+  estimated_delivery_minutes: order.estimated_delivery_minutes,
+  estimated_delivery_at: order.estimated_delivery_at,
     });
 
     setConfirmationId(null);
@@ -1499,6 +1538,24 @@ export default function App() {
     setLoading(false);
   }
 }
+
+
+
+async function trackMyOrder() {
+  if (!placedOrder?.id) {
+    setTrackingError("Order ID is not available.");
+    return;
+  }
+
+  await fetchOrderTracking(placedOrder.id);
+}
+
+async function refreshOrderTracking() {
+  if (!placedOrder?.id) return;
+
+  await fetchOrderTracking(placedOrder.id);
+}
+
 
 function cancelPreview() {
   setConfirmationId(null);
@@ -1733,6 +1790,11 @@ async function refreshPreview() {
             onConfirmOrder={confirmOrder}
             onRefreshPreview={refreshPreview}
             onCancelPreview={cancelPreview}
+            trackedOrder={trackedOrder}
+  trackingLoading={trackingLoading}
+  trackingError={trackingError}
+  onTrackOrder={trackMyOrder}
+  onRefreshTracking={refreshOrderTracking}
           />
         ) : (
           <CartPage

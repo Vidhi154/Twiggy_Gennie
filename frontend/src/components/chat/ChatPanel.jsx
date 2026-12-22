@@ -27,6 +27,11 @@ export default function ChatPanel({
   onConfirmOrder,
   onRefreshPreview,
   onCancelPreview,
+  trackedOrder,
+trackingLoading,
+trackingError,
+onTrackOrder,
+onRefreshTracking,
 }) {
   const messagesRef = useRef(null);
 
@@ -124,8 +129,14 @@ export default function ChatPanel({
         onConfirm={onConfirmOrder}
         onRefreshPreview={onRefreshPreview}
         onCancel={onCancelPreview}
-        onTrack={() => onSend("Track my latest order.")}
+        trackedOrder={trackedOrder}
+  trackingLoading={trackingLoading}
+  trackingError={trackingError}
+  onTrack={onTrackOrder}
+  onRefreshTracking={onRefreshTracking}
       />
+
+      
 
       <form
         className="composer"
