@@ -17,6 +17,7 @@ router = APIRouter(prefix="/api/cart", tags=["Cart"])
 class AddCartItem(BaseModel):
     dish_id: str
     quantity: int = Field(default=1, ge=1, le=20)
+    max_unit_price: float | None = Field(default=None, gt=0)
 
 
 class UpdateCartItem(BaseModel):
@@ -104,6 +105,18 @@ def add_to_cart(
         raise HTTPException(
             status_code=400,
             detail=validation["reason"]
+        )
+    if (
+        data.max_unit_price is not None
+        and dish.price > data.max_unit_price
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"This dish costs Rs. {dish.price}, "
+                f"which exceeds your per-item budget "
+                f"of Rs. {data.max_unit_price}."
+            )
         )
 
     cart = get_or_create_cart(db, user)

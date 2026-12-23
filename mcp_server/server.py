@@ -43,6 +43,48 @@ def get_auth_headers(ctx: Context):
     return {"Authorization": token}
 
 
+def filter_safe_dishes(dishes, user_allergens):
+    """Keep only dishes with verified, non-conflicting allergen data."""
+
+    if not isinstance(dishes, list):
+        return []
+
+    blocked = {
+        str(a).strip().lower()
+        for a in (user_allergens or [])
+        if isinstance(a, str) and a.strip()
+    }
+
+    safe_dishes = []
+
+    for dish in dishes:
+        if not isinstance(dish, dict):
+            continue
+
+        allergens = dish.get("allergens")
+
+        # Missing or invalid allergen data is not considered safe.
+        if not isinstance(allergens, list):
+            continue
+
+        if any(
+            not isinstance(a, str) or not a.strip()
+            for a in allergens
+        ):
+            continue
+
+        dish_allergens = {
+            a.strip().lower()
+            for a in allergens
+        }
+
+        if blocked.intersection(dish_allergens):
+            continue
+
+        safe_dishes.append(dish)
+
+    return safe_dishes
+
 async def backend_call(
     ctx: Context,
     method: str,
@@ -155,20 +197,27 @@ async def search_restaurants(
 
 
 # TOOL 2
+# TOOL 2
+@mcp.tool()
+
+# TOOL 2
 @mcp.tool()
 async def get_menu(
     restaurant_id: str,
-    ctx: Context
+    ctx: Context,
+    max_price: float | None = None
 ) -> dict:
-    """Get a restaurant menu filtered by the user's saved dietary profile."""
+    """Get the authenticated user's allergen-safe menu."""
 
     _, profile = await backend_call(
         ctx, "GET", "/api/profile/me"
     )
 
+    user_allergens = profile.get("allergens", [])
+
     params = {
         "diet": profile["diet"],
-        "allergens": profile.get("allergens", [])
+        "allergens": user_allergens
     }
 
     result, _ = await backend_call(
@@ -178,33 +227,60 @@ async def get_menu(
         params=params
     )
 
+    dishes = result.get("dishes", [])
+
+    # Second allergen safety check.
+    safe_dishes = filter_safe_dishes(
+        dishes,
+        user_allergens
+    )
+
+    # Apply the requested per-item budget.
+    if max_price is not None:
+        if max_price < 0:
+            raise ValueError("Maximum price cannot be negative.")
+
+        safe_dishes = [
+            dish for dish in safe_dishes
+            if dish.get("price") is not None
+            and float(dish["price"]) <= max_price
+        ]
+
+    result["dishes"] = safe_dishes
+    result["count"] = len(safe_dishes)
+
     return result
 
-
+# TOOL 3
 # TOOL 3
 @mcp.tool()
 async def add_to_cart(
     dish_id: str,
     quantity: int,
-    ctx: Context
+    ctx: Context,
+    max_unit_price: float | None = None
 ) -> dict:
-    """Add a dish to the authenticated user's cart."""
+    """Add a dish within the requested per-item budget."""
 
     if quantity < 1 or quantity > 20:
         raise ValueError("Quantity must be between 1 and 20.")
+
+    body = {
+        "dish_id": dish_id,
+        "quantity": quantity
+    }
+
+    if max_unit_price is not None:
+        body["max_unit_price"] = max_unit_price
 
     result, _ = await backend_call(
         ctx,
         "POST",
         "/api/cart/items",
-        body={
-            "dish_id": dish_id,
-            "quantity": quantity
-        }
+        body=body
     )
 
     return result
-
 
 # TOOL 4
 @mcp.tool()

@@ -8,7 +8,8 @@ from app.database import get_db
 from app.models.restaurant import Restaurant
 from app.models.dish import Dish
 from app.guardrails.dietary import validate_dish_for_user
-
+from app.core.auth import get_current_user
+from app.models.user import User
 router = APIRouter(prefix="/api/restaurants", tags=["Restaurants"])
 
 
@@ -57,29 +58,61 @@ def calculate_eta(restaurant, dish, user_lat, user_lng):
     return dish.prep_minutes + travel_minutes
 
 
-def get_safe_dishes(db, restaurant_id, diet=None, allergens=None):
+
+def get_safe_dishes(
+    db,
+    restaurant_id,
+    user,
+    diet=None,
+    allergens=None
+):
     dishes = db.query(Dish).filter(
         Dish.restaurant_id == restaurant_id,
         Dish.is_available == True
     ).all()
 
-    if diet is None and not allergens:
-        return dishes
+    # Always use the authenticated user's saved profile.
+    # Explicit request filters must never weaken their restrictions.
+    user_diet = (user.diet or "veg").strip().lower()
+    user_allergens = user.allergens or []
 
-    user = type("UserProfile", (), {
-        "diet": diet or "nonveg",
-        "allergens": allergens or []
+    profile = type("UserProfile", (), {
+        "diet": user_diet,
+        "allergens": user_allergens
     })()
 
     safe_dishes = []
 
     for dish in dishes:
-        result = validate_dish_for_user(user, dish)
+        validation = validate_dish_for_user(profile, dish)
 
-        if result["allowed"]:
+        if validation["allowed"]:
             safe_dishes.append(dish)
 
+    # Apply additional dietary filters only when supplied.
+    if diet:
+        requested_diet = diet.strip().lower()
+
+        if requested_diet != user_diet:
+            return []
+
+    if allergens:
+        from app.guardrails.dietary import normalize_allergen
+
+        requested_allergens = {
+            normalize_allergen(a) for a in allergens
+        }
+
+        safe_dishes = [
+            dish for dish in safe_dishes
+            if not requested_allergens.intersection(
+                normalize_allergen(a)
+                for a in (dish.allergens or [])
+            )
+        ]
+
     return safe_dishes
+
 
 
 @router.get("")
@@ -91,7 +124,8 @@ def search_restaurants(
     max_eta: int | None = Query(None, gt=0),
     diet: str | None = None,
     allergens: list[str] | None = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     restaurants = db.query(Restaurant).filter(
         Restaurant.city.ilike(city),
@@ -103,15 +137,20 @@ def search_restaurants(
             r for r in restaurants
             if cuisine.lower() in r.cuisine.lower()
         ]
+    
+    if current_user.latitude is not None and current_user.longitude is not None:
+        user_coords = (current_user.latitude, current_user.longitude)
+    else:
+        user_coords = CITY_CENTRES.get(city.lower())
 
-    city_coords = CITY_CENTRES.get(city.lower())
+    # city_coords = CITY_CENTRES.get(city.lower())
 
     results = []
 
     for restaurant in restaurants:
 
         safe_dishes = get_safe_dishes(
-            db, restaurant.id, diet, allergens
+            db, restaurant.id,current_user, diet, allergens
         )
 
         if max_price is not None:
@@ -125,11 +164,13 @@ def search_restaurants(
 
         eta = None
 
-        if city_coords:
+        if user_coords:
             eta = min(
                 calculate_eta(
-                    restaurant, dish,
-                    city_coords[0], city_coords[1]
+                    restaurant,
+                    dish,
+                    user_coords[0],
+                    user_coords[1]
                 )
                 for dish in safe_dishes
             )
@@ -162,7 +203,8 @@ def get_restaurant_menu(
     restaurant_id: str,
     diet: str | None = None,
     allergens: list[str] | None = Query(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     restaurant = db.get(Restaurant, restaurant_id)
 
@@ -173,7 +215,7 @@ def get_restaurant_menu(
         )
 
     dishes = get_safe_dishes(
-        db, restaurant_id, diet, allergens
+        db, restaurant_id, current_user,diet, allergens
     )
 
     return {
@@ -189,6 +231,7 @@ def get_restaurant_menu(
                 "allergens": dish.allergens,
                 "price": dish.price,
                 "prep_minutes": dish.prep_minutes,
+                "spice_level":dish.spice_level,
                 "rating": dish.rating
             }
             for dish in dishes

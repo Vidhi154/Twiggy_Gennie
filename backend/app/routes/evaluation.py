@@ -60,6 +60,17 @@ def create_eval_token(
     db.commit()
     db.refresh(user)
 
+    print("EVAL USER DEBUG")
+    print("User ID:", user.id)
+    print("Stored hash:", user.api_token_hash[:10])
+
+    check = db.query(User).filter(
+        User.api_token_hash == token_hash
+    ).first()
+
+    print("Found immediately after commit:", check is not None)
+    print("EVAL TOKEN HASH:", hashlib.sha256(token.encode()).hexdigest())
+    # return {"token": token}
     return {
         "token": token
     }

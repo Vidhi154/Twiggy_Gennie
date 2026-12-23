@@ -43,6 +43,9 @@ def get_current_user(
     user = db.query(User).filter(
         User.api_token_hash == token_hash
     ).first()
+    print("EVAL AUTH DEBUG")
+    print("Token hash:", token_hash[:10])
+    print("User found:", user is not None)
 
     if user is None:
         raise HTTPException(
