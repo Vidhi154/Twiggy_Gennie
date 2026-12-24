@@ -98,7 +98,7 @@ async def backend_call(
     print("Method:", method)
     print("Path:", path)
     print("Params:", params)
-    print("Body:", body)
+    # print("Body:", body)
 
     async with httpx.AsyncClient(
         base_url=API_BASE_URL,
@@ -137,7 +137,7 @@ async def backend_call(
                 headers=headers
             )
             print("Backend status:", response.status_code)
-            print("Backend response:", response.text)
+            # print("Backend response:", response.text)
 
             if response.status_code >= 400:
                 raise ValueError(
@@ -198,7 +198,7 @@ async def search_restaurants(
 
 # TOOL 2
 # TOOL 2
-@mcp.tool()
+# @mcp.tool()
 
 # TOOL 2
 @mcp.tool()
