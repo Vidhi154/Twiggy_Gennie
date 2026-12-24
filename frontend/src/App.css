@@ -755,6 +755,44 @@ button:disabled {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  background: #202722;
+  color: #e8eee8;
+}
+
+.chat-section,
+.messages-area {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.chat-section::-webkit-scrollbar,
+.messages-area::-webkit-scrollbar {
+  display: none;
+}
+
+.main-area-chat {
+  background: #202722;
+}
+
+.main-area-chat .topbar {
+  color: #e8eee8;
+  background: #252d27;
+  border-bottom-color: #374139;
+}
+
+.main-area-chat .topbar-subtitle {
+  color: #a0ada1;
+}
+
+.main-area-chat .cart-top-button {
+  color: #e8eee8;
+  background: #303a32;
+  border-color: #465248;
+}
+
+.main-area-chat .cart-top-button span {
+  color: #d8ebd9;
+  background: #405743;
 }
 
 .messages-area {
@@ -784,8 +822,8 @@ button:disabled {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  color: #39884b;
-  background: #e8f2e6;
+  color: #a6d7ad;
+  background: #304734;
 }
 
 .message-bubble {
@@ -793,20 +831,20 @@ button:disabled {
   min-width: 0;
   border-radius: 12px;
   padding: 12px 15px;
-  background: #fff;
-  border: 1px solid #e9ebe5;
-  box-shadow: 0 2px 7px rgba(30, 50, 20, 0.025);
+  background: #2a332c;
+  border: 1px solid #3a463c;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.12);
 }
 
 .message-bubble.user {
-  background: #eaf4e7;
-  border-color: #e2eddf;
+  background: #344a38;
+  border-color: #48624c;
 }
 
 .message-author {
   font-size: 10px;
   font-weight: 800;
-  color: #4b8a50;
+  color: #a5d6ad;
   margin-bottom: 6px;
 }
 
@@ -815,13 +853,31 @@ button:disabled {
   line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  color: #e8eee8;
+}
+
+.message-content > p {
+  margin: 0;
+}
+
+.message-content > p + p {
+  margin-top: 14px;
+}
+
+.message-content > ul {
+  margin: 6px 0;
+  padding-left: 22px;
+}
+
+.message-content li + li {
+  margin-top: 4px;
 }
 
 .typing {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #81877c;
+  color: #bdc8bd;
   font-size: 12px;
 }
 
@@ -829,7 +885,7 @@ button:disabled {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #6ba66e;
+  background: #8fc99a;
   animation: typing-bounce 1s ease-in-out infinite;
 }
 
@@ -1272,33 +1328,33 @@ button:disabled {
 }
 
 .quick-prompts button {
-  background: #fff;
-  border: 1px solid #e4e9e0;
-  color: #657060;
+  background: #2a332c;
+  border: 1px solid #414e43;
+  color: #d4ded4;
   padding: 9px 12px;
   border-radius: 20px;
   font-size: 10px;
 }
 
 .quick-prompts button:hover {
-  border-color: #79ae7c;
-  color: #38834a;
+  border-color: #7caf83;
+  color: #bce3c1;
 }
 
 .composer {
   display: flex;
   gap: 10px;
   padding: 9px 10px 9px 16px;
-  background: #fff;
-  border: 1px solid #e1e7dd;
+  background: #2a332c;
+  border: 1px solid #414e43;
   border-radius: 13px;
-  box-shadow: 0 4px 15px rgba(40, 60, 30, 0.04);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .composer:focus-within {
-  border-color: #79aa76;
-  box-shadow: 0 0 0 3px rgba(90, 150, 85, 0.09);
+  border-color: #7caf83;
+  box-shadow: 0 0 0 3px rgba(124, 175, 131, 0.16);
 }
 
 .composer input {
@@ -1308,7 +1364,11 @@ button:disabled {
   outline: 0;
   background: transparent;
   font-size: 13px;
-  color: #292d27;
+  color: #edf2ed;
+}
+
+.composer input::placeholder {
+  color: #aab6ab;
 }
 
 .composer button {
@@ -1328,7 +1388,7 @@ button:disabled {
 
 .composer-note {
   text-align: center;
-  color: #a0a49b;
+  color: #a6b1a7;
   font-size: 9px;
   margin-top: 10px;
 }
@@ -1337,8 +1397,8 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #b34d42;
-  background: #fff0ed;
+  color: #ffc4bb;
+  background: #492d2a;
   padding: 10px 12px;
   border-radius: 8px;
   font-size: 11px;
@@ -1412,6 +1472,84 @@ button:disabled {
   height: 100%;
   min-height: 0;
   overflow-y: auto;
+}
+
+.profile-page {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 38px 32px;
+}
+
+.profile-page-heading h2 {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 22px;
+}
+
+.profile-page-heading p {
+  margin: 8px 0 24px;
+  color: #777c72;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.profile-address-card {
+  padding: 24px;
+  border: 1px solid #e9ebe5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 26px rgba(30, 50, 20, 0.04);
+}
+
+.profile-address-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px;
+  border: 1px solid #dfe4dc;
+  border-radius: 8px;
+  outline: none;
+}
+
+.profile-address-input:focus {
+  border-color: #39894c;
+}
+
+.profile-coordinates {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 20px;
+  color: #777c72;
+  font-size: 12px;
+}
+
+.profile-coordinates strong {
+  color: #282d27;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.profile-update-button {
+  margin-top: 20px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.profile-update-message,
+.profile-update-error {
+  margin: 14px 0 0;
+  font-size: 12px;
+}
+
+.profile-update-message {
+  color: #347f45;
+}
+
+.profile-update-error {
+  color: #b42318;
 }
 
 .panel-heading {
@@ -2304,5 +2442,870 @@ button:disabled {
   .auth-tabs button {
     font-size: 11px;
     padding: 10px 5px;
+  }
+}
+
+/* Application-wide forest theme */
+:root {
+  color-scheme: dark;
+  --app-bg: #151d18;
+  --surface: #1d2821;
+  --surface-raised: #25332a;
+  --surface-soft: #2d3d32;
+  --border-color: #3b4b40;
+  --text-primary: #e8f0e9;
+  --text-secondary: #a6b5a8;
+  --accent: #a8d5a3;
+  --accent-strong: #4d8b59;
+  color: var(--text-primary);
+  background: var(--app-bg);
+}
+
+body {
+  color: var(--text-primary);
+  background: var(--app-bg);
+}
+
+.app-shell,
+.main-area {
+  background: var(--app-bg);
+}
+
+.sidebar,
+.right-panel {
+  color: var(--text-primary);
+  background: var(--surface);
+  border-color: var(--border-color);
+}
+
+.sidebar .brand-mark {
+  color: #bce6b6;
+  background: #304a36;
+}
+
+.sidebar .brand-dot {
+  color: var(--accent);
+}
+
+.nav-label,
+.panel-kicker {
+  color: #91a393;
+}
+
+.sidebar .nav-item {
+  color: #b2c0b4;
+}
+
+.sidebar .nav-item:hover,
+.sidebar .nav-item.active {
+  color: #c7edc1;
+  background: #304634;
+}
+
+.sidebar .nav-count {
+  color: #142018;
+  background: #9dcf98;
+}
+
+.profile-card {
+  border-color: var(--border-color);
+}
+
+.profile-card .avatar {
+  color: #c1e7bd;
+  background: #304a36;
+}
+
+.profile-info span,
+.icon-button {
+  color: var(--text-secondary);
+}
+
+.security-tag {
+  color: #b6dcb5;
+  background: #293b2e;
+}
+
+.topbar,
+.main-area-chat .topbar {
+  color: var(--text-primary);
+  background: var(--surface);
+  border-color: var(--border-color);
+}
+
+.topbar-subtitle,
+.main-area-chat .topbar-subtitle {
+  color: var(--text-secondary);
+}
+
+.cart-top-button,
+.main-area-chat .cart-top-button,
+.secondary-button,
+.orders-refresh,
+.orders-back,
+.order-track-btn {
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border-color: var(--border-color);
+}
+
+.cart-top-button span,
+.main-area-chat .cart-top-button span {
+  color: #d4ebd1;
+  background: #354b39;
+}
+
+.right-panel .panel-heading,
+.panel-heading h3 {
+  color: var(--text-primary);
+}
+
+.panel-kicker {
+  color: #9aaf9d;
+}
+
+.cart-summary,
+.tracking-estimate,
+.order-icon {
+  color: var(--text-primary);
+  background: var(--surface-raised);
+}
+
+.summary-icon,
+.mini-food-icon,
+.food-icon,
+.order-icon {
+  color: #b7dfb2;
+  background: #304635;
+}
+
+.cart-summary span,
+.mini-cart-item span,
+.tool-row span,
+.panel-empty span,
+.panel-empty p {
+  color: var(--text-secondary);
+}
+
+.mini-cart-item,
+.tool-row,
+.panel-divider,
+.order-card-bottom,
+.orders-detail-item,
+.order-item-row,
+.restaurant-details {
+  border-color: var(--border-color);
+}
+
+.activity-live,
+.tool-status.success,
+.order-status.delivered,
+.orders-notice {
+  color: #c6e9c2;
+  background: #304a36;
+}
+
+.tool-status.failed,
+.orders-error,
+.tracking-error,
+.tracking-cancelled {
+  color: #ffc0b7;
+}
+
+.tool-status.failed {
+  background: #49302d;
+}
+
+.panel-footer {
+  color: #a8d2a7;
+}
+
+.cart-page,
+.orders-page,
+.profile-page {
+  color: var(--text-primary);
+}
+
+.cart-page-heading p,
+.orders-heading p,
+.order-info p,
+.order-card-bottom p,
+.order-detail-heading p,
+.profile-page-heading p,
+.cart-item-info span,
+.tracking-header p,
+.tracking-note,
+.confirmation-description,
+.order-item-info span {
+  color: var(--text-secondary);
+}
+
+.empty-cart,
+.cart-list,
+.order-card,
+.order-detail,
+.orders-detail-items,
+.tracking-card,
+.profile-address-card,
+.confirmation-box,
+.login-card {
+  color: var(--text-primary);
+  background: var(--surface);
+  border-color: var(--border-color);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+
+.empty-cart {
+  border-style: dashed;
+}
+
+.empty-cart h3,
+.order-info h3,
+.cart-page-heading h2,
+.orders-heading h2,
+.profile-page-heading h2,
+.order-detail-heading h3,
+.orders-detail-items h4 {
+  color: var(--text-primary);
+}
+
+.cart-item {
+  border-color: var(--border-color);
+}
+
+.quantity-control {
+  border-color: var(--border-color);
+}
+
+.quantity-control button {
+  color: var(--accent);
+}
+
+.remove-button {
+  color: #d39a90;
+}
+
+.primary-button {
+  color: #122017;
+  background: #a6d39f;
+}
+
+.primary-button:hover:not(:disabled) {
+  background: #b9e2b2;
+}
+
+.order-action-button {
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border-color: var(--border-color);
+}
+
+.order-cancel-button {
+  color: #ffc0b7;
+  background: #49302d;
+  border-color: #69433e;
+}
+
+.order-status {
+  color: #d5dfd6;
+  background: #3a463d;
+}
+
+.order-status.cancelled {
+  color: #ffc0b7;
+  background: #49302d;
+}
+
+.orders-notice {
+  color: #c6e9c2;
+}
+
+.tracking-status {
+  color: var(--text-primary);
+  background: #3c3528;
+}
+
+.tracking-status strong,
+.tracking-step.active .tracking-step-icon {
+  color: #f0c77b;
+}
+
+.tracking-step {
+  color: #9aa89c;
+}
+
+.tracking-step-icon {
+  color: #c1cdc2;
+  background: var(--surface-soft);
+}
+
+.tracking-step.completed {
+  color: #b5dcb2;
+}
+
+.tracking-step.completed .tracking-step-icon {
+  color: #c1e7bd;
+  background: #304a36;
+}
+
+.tracking-step.active .tracking-step-icon {
+  background: #493d2b;
+}
+
+.profile-address-input,
+.login-card input,
+.login-card select,
+.login-card textarea,
+.token-input {
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border-color: var(--border-color);
+}
+
+.profile-address-input::placeholder,
+.login-card input::placeholder,
+.login-card textarea::placeholder {
+  color: #98a899;
+}
+
+.field-label {
+  color: #c4d1c5;
+}
+
+.profile-coordinates,
+.profile-coordinates strong {
+  color: var(--text-secondary);
+}
+
+.profile-update-message {
+  color: #bce4b8;
+}
+
+.profile-update-error,
+.login-card .error-text {
+  color: #ffc0b7;
+}
+
+.confirmation-box {
+  color: var(--text-primary);
+}
+
+.confirmation-heading,
+.order-preview-details h3,
+.order-item-info strong,
+.order-total {
+  color: var(--text-primary);
+}
+
+.order-preview-details {
+  background: var(--surface-raised);
+  border-color: var(--border-color);
+}
+
+.restaurant-details,
+.order-item-row {
+  border-color: var(--border-color);
+}
+
+.high-value-warning {
+  color: #f0d59c;
+  background: #443a28;
+}
+
+.success-box {
+  border-color: #527a55;
+}
+
+.login-screen {
+  color: var(--text-primary);
+  background:
+    radial-gradient(circle at 12% 12%, #2b4330 0, transparent 36%),
+    var(--app-bg);
+}
+
+.login-card h1 {
+  color: var(--text-primary);
+}
+
+.login-card > p,
+.secure-note {
+  color: var(--text-secondary);
+}
+
+.eyebrow {
+  color: #b7dfb2;
+}
+
+.auth-tabs {
+  background: var(--app-bg);
+}
+
+.auth-tabs button {
+  color: var(--text-secondary);
+}
+
+.auth-tabs button.active {
+  color: #e4f3e2;
+  background: #35543b;
+}
+
+.password-toggle {
+  color: var(--text-secondary);
+}
+
+.order-status-toast {
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border-color: var(--border-color);
+}
+
+.toast-content strong,
+.toast-content p,
+.toast-content span,
+.order-status-toast button {
+  color: var(--text-primary);
+}
+
+::selection {
+  color: #122017;
+  background: #a6d39f;
+}
+
+/* Light and dark food-friendly themes */
+:root {
+  color-scheme: light;
+  --app-bg: #f7f4ee;
+  --surface: #fffdf9;
+  --surface-raised: #f0ebe2;
+  --surface-soft: #e8e4da;
+  --border-color: #ded7ca;
+  --text-primary: #302d28;
+  --text-secondary: #746e64;
+  --accent: #b84e33;
+  --accent-strong: #8f3d2a;
+  --accent-soft: #f6e4db;
+  --accent-text: #ffffff;
+  --accent-hover: #a7462d;
+  --success-bg: #e6f0e5;
+  --success-text: #416a48;
+  --warning-bg: #fff0d7;
+  --warning-text: #78541f;
+  --danger-bg: #f9e5e1;
+  --danger-text: #9e3f36;
+  --danger-border: #e7c1bb;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --app-bg: #f7f4ee;
+  --surface: #fffdf9;
+  --surface-raised: #f0ebe2;
+  --surface-soft: #e8e4da;
+  --border-color: #ded7ca;
+  --text-primary: #302d28;
+  --text-secondary: #746e64;
+  --accent: #b84e33;
+  --accent-strong: #8f3d2a;
+  --accent-soft: #f6e4db;
+  --accent-text: #ffffff;
+  --accent-hover: #a7462d;
+  --success-bg: #e6f0e5;
+  --success-text: #416a48;
+  --warning-bg: #fff0d7;
+  --warning-text: #78541f;
+  --danger-bg: #f9e5e1;
+  --danger-text: #9e3f36;
+  --danger-border: #e7c1bb;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #1b1c1d;
+  --surface: #242526;
+  --surface-raised: #2e3031;
+  --surface-soft: #383a3b;
+  --border-color: #484a4b;
+  --text-primary: #f1eee9;
+  --text-secondary: #bdb6ac;
+  --accent: #ee8963;
+  --accent-strong: #b85c3c;
+  --accent-soft: #49352e;
+  --accent-text: #211814;
+  --accent-hover: #f2a080;
+  --success-bg: #2c3930;
+  --success-text: #b9dfc0;
+  --warning-bg: #44392a;
+  --warning-text: #f0d59c;
+  --danger-bg: #472d2d;
+  --danger-text: #ffc0b7;
+  --danger-border: #69413e;
+}
+
+body,
+.app-shell,
+.main-area,
+.main-area-chat,
+.chat-section,
+.login-screen {
+  color: var(--text-primary);
+  background: var(--app-bg);
+}
+
+.sidebar,
+.right-panel,
+.topbar,
+.main-area-chat .topbar,
+.login-card,
+.cart-list,
+.empty-cart,
+.order-card,
+.order-detail,
+.orders-detail-items,
+.tracking-card,
+.profile-address-card,
+.confirmation-box,
+.order-status-toast {
+  color: var(--text-primary);
+  background: var(--surface);
+  border-color: var(--border-color);
+}
+
+.chat-section {
+  color: var(--text-primary);
+  background: var(--app-bg);
+}
+
+.message-content {
+  color: var(--text-primary);
+}
+
+.typing {
+  color: var(--text-secondary);
+}
+
+.inline-error {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+}
+
+.message-bubble,
+.composer,
+.cart-summary,
+.tracking-estimate,
+.order-preview-details,
+.order-action-button,
+.cart-top-button,
+.main-area-chat .cart-top-button,
+.secondary-button,
+.orders-refresh,
+.orders-back,
+.order-track-btn,
+.profile-address-input,
+.login-card input,
+.login-card select,
+.login-card textarea,
+.token-input {
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border-color: var(--border-color);
+}
+
+.message-bubble.user {
+  background: var(--surface-soft);
+  border-color: var(--border-color);
+}
+
+.quick-prompts button {
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border-color: var(--border-color);
+}
+
+.quick-prompts button:hover {
+  color: var(--accent);
+  background: var(--surface-soft);
+  border-color: var(--accent-strong);
+}
+
+.typing span {
+  background: var(--accent);
+}
+
+.message-avatar,
+.sidebar .brand-mark,
+.login-card .brand-mark,
+.profile-card .avatar,
+.summary-icon,
+.mini-food-icon,
+.food-icon,
+.order-icon,
+.security-tag {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.sidebar .brand-dot,
+.message-author,
+.quantity-control button,
+.cart-total strong,
+.mini-total strong,
+.tracking-step-text span,
+.login-card h1 span,
+.panel-footer,
+.eyebrow,
+.profile-update-message {
+  color: var(--accent);
+}
+
+.sidebar .nav-item {
+  color: var(--text-secondary);
+}
+
+.sidebar .nav-item:hover,
+.sidebar .nav-item.active,
+.activity-live,
+.auth-tabs button.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.sidebar .nav-count,
+.cart-top-button span,
+.main-area-chat .cart-top-button span {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.profile-card,
+.mini-cart-item,
+.tool-row,
+.panel-divider,
+.order-card-bottom,
+.orders-detail-item,
+.order-item-row,
+.restaurant-details,
+.cart-item {
+  border-color: var(--border-color);
+}
+
+.nav-label,
+.panel-kicker,
+.topbar-subtitle,
+.main-area-chat .topbar-subtitle,
+.profile-info span,
+.icon-button,
+.cart-summary span,
+.mini-cart-item span,
+.tool-row span,
+.panel-empty span,
+.panel-empty p,
+.cart-page-heading p,
+.orders-heading p,
+.order-info p,
+.order-card-bottom p,
+.order-detail-heading p,
+.profile-page-heading p,
+.cart-item-info span,
+.tracking-header p,
+.tracking-note,
+.confirmation-description,
+.order-item-info span,
+.login-card > p,
+.secure-note,
+.composer-note,
+.quick-label {
+  color: var(--text-secondary);
+}
+
+.panel-heading,
+.right-panel .panel-heading,
+.panel-heading h3,
+.cart-page,
+.orders-page,
+.profile-page,
+.empty-cart h3,
+.order-info h3,
+.cart-page-heading h2,
+.orders-heading h2,
+.profile-page-heading h2,
+.order-detail-heading h3,
+.orders-detail-items h4,
+.order-preview-details h3,
+.order-item-info strong,
+.order-total,
+.confirmation-heading,
+.toast-content strong,
+.toast-content p,
+.toast-content span,
+.order-status-toast button {
+  color: var(--text-primary);
+}
+
+.primary-button,
+.composer button {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.primary-button:hover:not(:disabled),
+.composer button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.theme-toggle-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.theme-toggle-button:hover {
+  border-color: var(--accent);
+  background: var(--surface-soft);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.composer input {
+  color: var(--text-primary);
+}
+
+.composer input::placeholder,
+.profile-address-input::placeholder,
+.login-card input::placeholder,
+.login-card textarea::placeholder {
+  color: var(--text-secondary);
+}
+
+.profile-address-input:focus,
+.login-card input:focus,
+.login-card select:focus,
+.login-card textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.field-label,
+.profile-coordinates,
+.profile-coordinates strong {
+  color: var(--text-secondary);
+}
+
+.tracking-step-icon,
+.order-status {
+  color: var(--text-primary);
+  background: var(--surface-soft);
+}
+
+.tracking-step.completed,
+.tracking-step.completed .tracking-step-icon,
+.tool-status.success,
+.order-status.delivered,
+.orders-notice {
+  color: var(--success-text);
+  background: var(--success-bg);
+}
+
+.tracking-step.active .tracking-step-icon,
+.tracking-status,
+.high-value-warning {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+}
+
+.tracking-status strong {
+  color: var(--warning-text);
+}
+
+.tool-status.failed,
+.order-cancel-button,
+.order-status.cancelled {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+.orders-error,
+.tracking-error,
+.tracking-cancelled,
+.profile-update-error,
+.login-card .error-text {
+  color: var(--danger-text);
+}
+
+.login-screen {
+  background:
+    radial-gradient(circle at 12% 12%, var(--surface-raised) 0, transparent 36%),
+    var(--app-bg);
+}
+
+.auth-tabs {
+  background: var(--app-bg);
+}
+
+.auth-tabs button {
+  color: var(--text-secondary);
+}
+
+.auth-tabs button:hover {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.auth-tabs button.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.auth-tabs button.active:hover {
+  color: var(--text-primary);
+  background: var(--accent-strong);
+}
+
+.auth-submit:hover:not(:disabled) {
+  color: var(--accent-text);
+  background: var(--accent-hover);
+}
+
+.password-toggle {
+  color: var(--text-secondary);
+}
+
+.password-toggle:hover {
+  color: var(--accent);
+}
+
+.order-detail {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+::selection {
+  color: var(--text-primary);
+  background: var(--accent-soft);
+}
+
+@media (max-width: 500px) {
+  .theme-toggle-button {
+    width: 40px;
+    padding: 0;
+  }
+
+  .theme-toggle-button span {
+    display: none;
   }
 }

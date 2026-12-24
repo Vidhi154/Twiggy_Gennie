@@ -12,8 +12,8 @@
   max-width: calc(100vw - 32px);
 
   padding: 18px;
-  background: #ffffff;
-  border: 1px solid #e8e8e8;
+  background: var(--surface-raised, #ffffff);
+  border: 1px solid var(--border-color, #e8e8e8);
   border-radius: 14px;
 
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.14);
@@ -32,26 +32,26 @@
 .toast-content strong {
   display: block;
   font-size: 15px;
-  color: #222;
+  color: var(--text-primary, #222);
   margin-bottom: 5px;
 }
 
 .toast-content p {
   font-size: 13px;
-  color: #666;
+  color: var(--text-secondary, #666);
   margin: 0 0 8px;
 }
 
 .toast-content span {
   font-size: 11px;
-  color: #888;
+  color: var(--text-secondary, #888);
 }
 
 .order-status-toast button {
   border: none;
   background: transparent;
   font-size: 22px;
-  color: #888;
+  color: var(--text-secondary, #888);
   cursor: pointer;
 }
 

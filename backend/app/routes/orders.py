@@ -431,6 +431,10 @@ def calculate_delivery_estimate(user, restaurant, cart):
         ),
         default=0
     )
+    print("USER LATITUDE:", user.latitude)
+    print("USER LONGITUDE:", user.longitude)
+    print("RESTAURANT LATITUDE:", restaurant.lat)
+    print("RESTAURANT LONGITUDE:", restaurant.lng)
 
     location_available = all([
         user.latitude is not None,

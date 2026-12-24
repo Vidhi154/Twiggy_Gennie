@@ -1112,6 +1112,8 @@ const INITIAL_MESSAGES = [
 
 const TOKEN_STORAGE_KEY = "twiggy_access_token";
 const CHAT_STORAGE_PREFIX = "twiggy_chat_history:";
+const THEME_STORAGE_KEY = "twiggy_color_theme";
+const COLOR_THEMES = ["light", "dark"];
 
 function readStoredToken() {
   return (
@@ -1119,6 +1121,13 @@ function readStoredToken() {
     window.sessionStorage.getItem(TOKEN_STORAGE_KEY) ||
     ""
   );
+}
+
+function readStoredTheme() {
+  const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+  return COLOR_THEMES.includes(storedTheme)
+    ? storedTheme
+    : COLOR_THEMES[0];
 }
 
 function readChatHistory(email) {
@@ -1151,10 +1160,43 @@ function readChatHistory(email) {
   }
 }
 
+async function getCoordinates(address) {
+  const url = new URL(
+    "https://nominatim.openstreetmap.org/search"
+  );
+
+  url.search = new URLSearchParams({
+    q: address,
+    format: "json",
+    limit: "1",
+    countrycodes: "in",
+  });
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error("Could not find this address.");
+  }
+
+  const results = await response.json();
+
+  if (!results.length) {
+    throw new Error(
+      "Address not found. Please enter a more complete address."
+    );
+  }
+
+  return {
+    latitude: Number(results[0].lat),
+    longitude: Number(results[0].lon),
+  };
+}
+
 export default function App() {
   const [token, setToken] = useState(
     readStoredToken
   );
+  const [colorTheme, setColorTheme] = useState(readStoredTheme);
   const [profile, setProfile] = useState(null);
 
   const [messages, setMessages] = useState(
@@ -1172,6 +1214,13 @@ export default function App() {
   const [placedOrder, setPlacedOrder] = useState(null);
   const [confirmationId, setConfirmationId] =
     useState(null);
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [profileUpdateLoading, setProfileUpdateLoading] =
+    useState(false);
+  const [profileUpdateMessage, setProfileUpdateMessage] =
+    useState("");
+  const [profileUpdateError, setProfileUpdateError] =
+    useState("");
 
   const [orderPreview, setOrderPreview] = useState(null);
   const [activeTab, setActiveTab] = useState("chat");
@@ -1194,6 +1243,11 @@ export default function App() {
     () => getCartTotal(cart, items),
     [cart, items]
   );
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = colorTheme;
+    window.localStorage.setItem(THEME_STORAGE_KEY, colorTheme);
+  }, [colorTheme]);
 
   useEffect(() => {
     if (!profile?.email) return;
@@ -1222,6 +1276,7 @@ export default function App() {
         if (!active) return;
 
         setProfile(userProfile);
+        setDeliveryAddress(userProfile.address || "");
         setMessages(readChatHistory(userProfile.email));
         await loadCart(savedToken);
       } catch (err) {
@@ -1304,6 +1359,45 @@ export default function App() {
     };
   }, [token, api]);
 
+  async function handleUpdateDeliveryAddress(address) {
+    const trimmedAddress = address.trim();
+    if (!trimmedAddress) {
+      setProfileUpdateError("Please enter your delivery address.");
+      setProfileUpdateMessage("");
+      return;
+    }
+
+    setProfileUpdateLoading(true);
+    setProfileUpdateMessage("");
+    setProfileUpdateError("");
+
+    try {
+      const coordinates = await getCoordinates(trimmedAddress);
+      const response = await api.put("/api/profile/me", {
+        address: trimmedAddress,
+        latitude: coordinates.latitude,
+        longitude: coordinates.longitude,
+      });
+
+      setProfile((prev) => ({
+        ...prev,
+        ...response.data.profile,
+      }));
+      setDeliveryAddress(trimmedAddress);
+      setProfileUpdateMessage("Delivery address and coordinates updated.");
+    } catch (err) {
+      console.error("Address update failed:", err);
+      const detail = err.response?.data?.detail;
+      setProfileUpdateError(
+        (typeof detail === "string" && detail) ||
+        err.message ||
+        "Could not update delivery address."
+      );
+    } finally {
+      setProfileUpdateLoading(false);
+    }
+  }
+
   async function handleAuthenticated(accessToken) {
     const cleanToken = accessToken.trim();
 
@@ -1317,6 +1411,7 @@ export default function App() {
       window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
       setToken(cleanToken);
       setProfile(userProfile);
+      setDeliveryAddress(userProfile.address || "");
       setMessages(readChatHistory(userProfile.email));
       setError("");
 
@@ -1331,6 +1426,12 @@ export default function App() {
 
       throw err;
     }
+  }
+
+  function toggleColorTheme() {
+    setColorTheme((currentTheme) => {
+      return currentTheme === "light" ? "dark" : "light";
+    });
   }
 
   async function loadCart(authToken = token) {
@@ -1850,11 +1951,17 @@ async function refreshPreview() {
         onLogout={logout}
       />
 
-      <main className="main-area">
+      <main
+        className={`main-area ${
+          activeTab === "chat" ? "main-area-chat" : ""
+        }`}
+      >
         <Topbar
           activeTab={activeTab}
           itemCount={items.length}
           onOpenCart={() => setActiveTab("cart")}
+          colorTheme={colorTheme}
+          onToggleTheme={toggleColorTheme}
         />
 
         {activeTab === "chat" ? (
@@ -1885,6 +1992,73 @@ async function refreshPreview() {
               refreshPreview();
             }}
           />
+        ) : activeTab === "profile" ? (
+          <section className="profile-page">
+            <div className="profile-page-heading">
+              <h2>Delivery address</h2>
+              <p>
+                Update your address to refresh the coordinates used for
+                delivery.
+              </p>
+            </div>
+
+            <form
+              className="profile-address-card"
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleUpdateDeliveryAddress(deliveryAddress);
+              }}
+            >
+              <label className="field-label" htmlFor="delivery-address">
+                Delivery address
+              </label>
+              <input
+                id="delivery-address"
+                className="profile-address-input"
+                type="text"
+                value={deliveryAddress}
+                onChange={(event) =>
+                  setDeliveryAddress(event.target.value)
+                }
+                placeholder="Enter your complete delivery address"
+                autoComplete="street-address"
+                disabled={profileUpdateLoading}
+              />
+
+              <div className="profile-coordinates">
+                <span>Saved coordinates</span>
+                <strong>
+                  {profile?.latitude != null &&
+                  profile?.longitude != null
+                    ? `${profile.latitude}, ${profile.longitude}`
+                    : "Not set"}
+                </strong>
+              </div>
+
+              <button
+                className="primary-button profile-update-button"
+                type="submit"
+                disabled={
+                  profileUpdateLoading || !deliveryAddress.trim()
+                }
+              >
+                {profileUpdateLoading
+                  ? "Updating..."
+                  : "Update address"}
+              </button>
+
+              {profileUpdateMessage && (
+                <p className="profile-update-message" role="status">
+                  {profileUpdateMessage}
+                </p>
+              )}
+              {profileUpdateError && (
+                <p className="profile-update-error" role="alert">
+                  {profileUpdateError}
+                </p>
+              )}
+            </form>
+          </section>
         ) : (
           <OrdersPage
             api={api}

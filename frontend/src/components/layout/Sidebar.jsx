@@ -1,5 +1,6 @@
 import {
   LogOut,
+  MapPin,
   MessageCircle,
   ShieldCheck,
   ShoppingBag,
@@ -63,6 +64,13 @@ export default function Sidebar({
       >
         <Package size={18} />
         My orders
+      </button>
+      <button
+        className={`nav-item ${activeTab === "profile" ? "active" : ""}`}
+        onClick={() => setActiveTab("profile")}
+      >
+        <MapPin size={18} />
+        Delivery address
       </button>
 
       <div className="sidebar-bottom">

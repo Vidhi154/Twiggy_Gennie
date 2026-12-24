@@ -4,6 +4,7 @@ import {
   Bot,
   Send,
 } from "lucide-react";
+import { Fragment } from "react";
 
 import OrderConfirmation from "../orders/OrderConfirmation";
 
@@ -13,6 +14,80 @@ const QUICK_PROMPTS = [
   "Find something healthy for dinner",
   "Show my cart",
 ];
+
+function renderInlineMarkdown(text, keyPrefix) {
+  return text.split(/(\*\*.+?\*\*)/g).filter(Boolean).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return (
+        <strong key={`${keyPrefix}-${index}`}>
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+
+    return part;
+  });
+}
+
+function renderMessageContent(content) {
+  const lines = content.split(/\r?\n/);
+  const blocks = [];
+  let index = 0;
+
+  while (index < lines.length) {
+    if (!lines[index].trim()) {
+      index += 1;
+      continue;
+    }
+
+    if (/^\s*[*-]\s+/.test(lines[index])) {
+      const items = [];
+
+      while (
+        index < lines.length &&
+        /^\s*[*-]\s+/.test(lines[index])
+      ) {
+        const item = lines[index].replace(/^\s*[*-]\s+/, "");
+        items.push(item);
+        index += 1;
+      }
+
+      blocks.push(
+        <ul key={`list-${blocks.length}`}>
+          {items.map((item, itemIndex) => (
+            <li key={itemIndex}>
+              {renderInlineMarkdown(item, `list-${blocks.length}-${itemIndex}`)}
+            </li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    const paragraphLines = [];
+    while (
+      index < lines.length &&
+      lines[index].trim() &&
+      !/^\s*[*-]\s+/.test(lines[index])
+    ) {
+      paragraphLines.push(lines[index]);
+      index += 1;
+    }
+
+    blocks.push(
+      <p key={`paragraph-${blocks.length}`}>
+        {paragraphLines.map((line, lineIndex) => (
+          <Fragment key={lineIndex}>
+            {renderInlineMarkdown(line, `paragraph-${blocks.length}-${lineIndex}`)}
+            {lineIndex < paragraphLines.length - 1 && <br />}
+          </Fragment>
+        ))}
+      </p>
+    );
+  }
+
+  return blocks;
+}
 
 export default function ChatPanel({
   messages,
@@ -69,7 +144,7 @@ export default function ChatPanel({
               </div>
 
               <div className="message-content">
-                {msg.content}
+                {renderMessageContent(msg.content)}
               </div>
             </div>
           </div>

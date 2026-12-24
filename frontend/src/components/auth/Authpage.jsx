@@ -17,6 +17,8 @@ const initialForm = {
   password: "",
   city: "",
   address: "",
+  latitude: null,
+  longitude: null,
   diet: "veg",
   allergens: "",
   budget: "500"
@@ -75,43 +77,86 @@ export default function AuthPage({ onAuthenticated, notice }) {
     }
   }
 
-  async function handleSignup(e) {
-    e.preventDefault();
 
-    setError("");
-    setBusy(true);
+async function getCoordinates(address, city) {
+  const query = `${address}, ${city}`;
 
-    try {
-      const payload = {
-        ...form,
+  const url = new URL(
+    "https://nominatim.openstreetmap.org/search"
+  );
 
-        budget: Number(form.budget),
+  url.search = new URLSearchParams({
+    q: query,
+    format: "json",
+    limit: "1",
+    countrycodes: "in"
+  });
 
-        allergens: form.allergens
-          .split(",")
-          .map(item => item.trim().toLowerCase())
-          .filter(Boolean)
-      };
+  const response = await fetch(url);
 
-      const response = await publicApi.post(
-        "/api/auth/signup",
-        payload
-      );
-
-      await onAuthenticated(
-        response.data.access_token
-      );
-
-    } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-        "Could not create your account."
-      );
-
-    } finally {
-      setBusy(false);
-    }
+  if (!response.ok) {
+    throw new Error("Could not find your delivery location.");
   }
+
+  const results = await response.json();
+
+  if (!results.length) {
+    throw new Error(
+      "Address not found. Please enter a more complete address."
+    );
+  }
+
+  return {
+    latitude: Number(results[0].lat),
+    longitude: Number(results[0].lon)
+  };
+}
+
+async function handleSignup(e) {
+  e.preventDefault();
+
+  setError("");
+  setBusy(true);
+
+  try {
+    const coordinates = await getCoordinates(
+      form.address,
+      form.city
+    );
+
+    const payload = {
+      ...form,
+
+      ...coordinates,
+
+      budget: Number(form.budget),
+
+      allergens: form.allergens
+        .split(",")
+        .map(item => item.trim().toLowerCase())
+        .filter(Boolean)
+    };
+
+    const response = await publicApi.post(
+      "/api/auth/signup",
+      payload
+    );
+
+    await onAuthenticated(
+      response.data.access_token
+    );
+
+  } catch (err) {
+    setError(
+      err.response?.data?.detail ||
+      err.message ||
+      "Could not create your account."
+    );
+
+  } finally {
+    setBusy(false);
+  }
+}
 
   return (
     <div className="login-screen">

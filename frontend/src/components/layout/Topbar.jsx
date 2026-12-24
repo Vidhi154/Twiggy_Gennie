@@ -1,10 +1,14 @@
-import { ShoppingBag } from "lucide-react";
+import { Moon, ShoppingBag, Sun } from "lucide-react";
 
 export default function Topbar({
   activeTab,
   itemCount,
   onOpenCart,
+  colorTheme,
+  onToggleTheme,
 }) {
+  const nextTheme = colorTheme === "light" ? "dark" : "light";
+
   return (
     <header className="topbar">
       <div>
@@ -13,7 +17,9 @@ export default function Topbar({
             ? "Genie assistant"
             : activeTab === "orders"
               ? "My orders"
-              : "Your shopping cart"}
+              : activeTab === "profile"
+                ? "Delivery address"
+                : "Your shopping cart"}
         </div>
 
         <div className="topbar-subtitle">
@@ -22,14 +28,27 @@ export default function Topbar({
         </div>
       </div>
 
-      <button
-        className="cart-top-button"
-        onClick={onOpenCart}
-      >
-        <ShoppingBag size={18} />
-        Cart
-        <span>{itemCount}</span>
-      </button>
+      <div className="topbar-actions">
+        <button
+          className="theme-toggle-button"
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={`Switch to ${nextTheme} theme`}
+          title={`Switch to ${nextTheme} theme`}
+        >
+          {colorTheme === "light" ? <Moon size={17} /> : <Sun size={17} />}
+          <span>{nextTheme === "dark" ? "Dark mode" : "Light mode"}</span>
+        </button>
+
+        <button
+          className="cart-top-button"
+          onClick={onOpenCart}
+        >
+          <ShoppingBag size={18} />
+          Cart
+          <span>{itemCount}</span>
+        </button>
+      </div>
     </header>
   );
 }
