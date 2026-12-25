@@ -30,22 +30,39 @@ Twiggy Genie lets users describe what they want in natural language and helps th
 ## Architecture
 
 ```text
-React + Vite frontend
-        |
-        | HTTP API requests
-        v
-FastAPI commerce backend  <------>  PostgreSQL (Neon)
-        |
-        | MCP endpoint / tool integration
-        v
-Twiggy MCP server
-        |
-        | MCP tools
-        v
-Genie AI agent (Gemini)
+                    React + Vite frontend
+                             |
+                         HTTP APIs
+                             v
+                       FastAPI backend
+                             |
+             +---------------+----------------+
+             |               |                |
+             v               v                v
+       PostgreSQL       API routes       Chat endpoint
+          (Neon)       (auth, profile,        |
+                       restaurants,           v
+                       cart, orders)     Genie AI agent
+                                             |
+                                        Gemini API
+                                             |
+                                          MCP client
+                                             |
+                                   Streamable HTTP (/mcp)
+                                             v
+                                         MCP server
+                                             |
+                                         MCP tools
+                                             |
+                                             v
+                                  FastAPI commerce APIs
 ```
 
-The frontend communicates with the FastAPI backend. The backend manages users, restaurants, menus, carts, and orders using SQLAlchemy and PostgreSQL. The MCP server exposes commerce operations as tools that the AI agent can use to fulfil user requests.
+The React frontend communicates with the FastAPI backend through HTTP APIs. The backend manages authentication, user profiles, restaurant discovery, menus, carts, and orders using SQLAlchemy and PostgreSQL.
+
+For conversational requests, the backend invokes the Genie AI agent powered by Google Gemini. The agent connects to the separately deployed MCP server using the Model Context Protocol over Streamable HTTP. The MCP server exposes commerce operations as tools and communicates with the backend APIs using the authenticated user's Bearer token.
+
+Tool results are returned to the AI agent, which uses them to generate a response for the frontend. Order placement is protected by an explicit frontend confirmation workflow, and the AI agent cannot directly execute the order-placement tool.
 
 ## Technology stack
 
@@ -252,16 +269,20 @@ The evaluation script is located at:
 evals/run_evaluation.py
 ```
 
-The dataset contains 40 sample intents. The project brief asks for at least 25 end-to-end intents to be evaluated. For example, on Windows PowerShell:
+The dataset contains 40 sample intents. The project brief asks for at least 25 end-to-end intents to be evaluated. The script reads the backend URL from `TWIGGY_API_URL` (default: `http://127.0.0.1:8000`) and the number of intents from `EVAL_LIMIT` (default: `5`).
+
+For example, on Windows PowerShell, to run 25 intents against the local backend:
 
 ```powershell
+$env:TWIGGY_API_URL="http://127.0.0.1:8000"
 $env:EVAL_LIMIT="25"
 python -m evals.run_evaluation
 ```
 
-To run all 40 intents:
+To run all 40 intents against the deployed backend:
 
 ```powershell
+$env:TWIGGY_API_URL="https://twiggy-gennie.onrender.com"
 $env:EVAL_LIMIT="40"
 python -m evals.run_evaluation
 ```
