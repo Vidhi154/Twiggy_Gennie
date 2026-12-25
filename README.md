@@ -268,6 +268,56 @@ python -m evals.run_evaluation
 
 Evaluation sends requests to the configured backend and may consume Gemini API quota. Run it only when the backend is available and API usage is acceptable. The saved results are written to `evals/evaluation_results.json`.
 
+
+## AI Usage Log
+
+AI tools, including ChatGPT and Gemini, were used as development assistants throughout the development of Twiggy Genie. They helped with implementation guidance, debugging, prompt refinement, documentation, and evaluation. The overall system design, integration, development decisions, testing, and final implementation were carried out and reviewed by the developer.
+
+### 1. Areas Where AI Assistance Was Used
+
+- **Development guidance:** Used ChatGPT for understanding implementation approaches, planning components, resolving technical issues, and improving code structure.
+- **LLM integration:** Used guidance for integrating the Gemini API and developing the Genie conversational agent.
+- **Prompt engineering:** Refined system instructions and prompts for restaurant discovery, menu selection, dietary preferences, allergen constraints, and budget-aware recommendations.
+- **MCP integration:** Used AI assistance to understand MCP concepts, tool integration, request/response handling, and debugging communication between the Genie agent and MCP server.
+- **Backend development:** Used AI assistance while implementing and debugging FastAPI routes, SQLAlchemy models, database operations, authentication, and API integration.
+- **Frontend development:** Used AI assistance for React component implementation, UI refinement, form validation, cart interactions, and connecting the frontend with backend APIs.
+- **Testing and evaluation:** Used AI to help structure evaluation scenarios, interpret results, identify edge cases, and improve error handling.
+- **Documentation:** Used AI assistance to organize project documentation, explain architectural decisions, and prepare setup instructions.
+
+### 2. Developer's Implementation and Contributions
+
+The following work was independently implemented, integrated, and reviewed during the project:
+
+- Designed and developed the overall Twiggy Genie architecture, connecting the React frontend, FastAPI backend, database, Gemini-powered agent, and MCP server.
+- Prepared and integrated the restaurant and dish dataset, containing 120 restaurants and approximately 3,000 dishes across six cities.
+- Implemented database models and SQLAlchemy-based database operations for users, restaurants, dishes, carts, and orders.
+- Developed user authentication and profile management, including signup, login, dietary preferences, allergens, delivery details, and default budget.
+- Implemented restaurant discovery and menu retrieval functionality.
+- Built cart functionality supporting adding, updating, removing, and clearing cart items.
+- Implemented order preview, order placement, order history, order details, cancellation, and order-status simulation workflows.
+- Developed the Gemini-powered Genie agent to interpret natural-language food requests and coordinate available tools.
+- Developed the MCP server and integrated its tools with the backend and AI agent.
+- Implemented dietary filtering and guardrails for user preferences and allergen restrictions.
+- Worked on budget-aware recommendations and high-value order confirmation handling.
+- Integrated the frontend with the deployed backend and MCP services.
+- Configured and deployed the application using Vercel, Render, and Neon PostgreSQL.
+- Debugged deployment and integration issues, including database connectivity, CORS, environment variables, API communication, and MCP tool response handling.
+
+### 3. Evaluation and Validation
+
+- Created and ran an evaluation suite containing 40 natural-language test intents.
+- Reviewed successful, failed, and inconclusive evaluation outcomes rather than treating all inconclusive cases as successful.
+- Analyzed evidence gaps involving allergens, dietary preferences, budget constraints, and high-value order approval.
+- Reviewed system behaviour and identified areas requiring further testing and improvement.
+
+### 4. Developer Review and Responsibility
+
+AI-generated suggestions were not treated as automatically correct. The developer reviewed, modified, integrated, and tested the relevant code before using it in the project.
+
+The developer was responsible for the final architecture, implementation decisions, database integration, API and MCP workflows, deployment configuration, testing, debugging, and evaluation results.
+
+AI tools served as development support; they did not replace the developer's responsibility for the final system.
+
 ## Important safety and behaviour notes
 
 - The assistant should not place an order without explicit user confirmation.
