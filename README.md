@@ -189,6 +189,34 @@ Deployment URLs:
 - Backend: `https://twiggy-gennie.onrender.com`
 - MCP endpoint: `https://twiggy-mcp-server-9f1t.onrender.com/mcp`
 
+
+## Demo Login
+
+Use the following demo account to explore the deployed application:
+
+| Field | Demo Credentials |
+|---|---|
+| Username | `dem0` |
+| Email | `Demo_test123@gmail.com` |
+| Password | `D@12345` |
+
+### Demo User Preferences
+
+The demo account is configured with the following preferences:
+
+- **City:** Mumbai
+- **Delivery Address:** Juhu, 400049
+- **Diet Preference:** Jain
+- **Allergens:** Gluten
+- **Default Budget:** ₹500
+
+### How to Access
+
+1. Open the [Twiggy Genie Application](https://twiggy-gennie.vercel.app/).
+2. Navigate to the Login page.
+3. Enter the demo email and password provided above.
+4. Explore restaurant discovery, menu browsing, cart management, AI-powered food ordering, and order tracking.
+
 ## Evaluation
 
 Twiggy Genie was evaluated against **40 sample user intents** from the project dataset. The saved evaluation results were analysed offline; generating the report did not make additional Gemini or backend requests.
