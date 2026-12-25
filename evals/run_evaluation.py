@@ -13,7 +13,7 @@ INTENTS_FILE = ROOT / "backend" / "data" / "intents.json"
 RESULTS_FILE = ROOT / "evals" / "evaluation_results.json"
 
 BASE_URL = os.getenv("TWIGGY_API_URL", "http://127.0.0.1:8000")
-LIMIT = int(os.getenv("EVAL_LIMIT", "5"))
+LIMIT = int(os.getenv("EVAL_LIMIT", "25"))
 
 INPUT_COST_PER_1K = os.getenv("INPUT_COST_PER_1K")
 OUTPUT_COST_PER_1K = os.getenv("OUTPUT_COST_PER_1K")
