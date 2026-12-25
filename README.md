@@ -30,22 +30,39 @@ Twiggy Genie lets users describe what they want in natural language and helps th
 ## Architecture
 
 ```text
-React + Vite frontend
-        |
-        | HTTP API requests
-        v
-FastAPI commerce backend  <------>  PostgreSQL (Neon)
-        |
-        | MCP endpoint / tool integration
-        v
-Twiggy MCP server
-        |
-        | MCP tools
-        v
-Genie AI agent (Gemini)
+                    React + Vite frontend
+                             |
+                         HTTP APIs
+                             v
+                       FastAPI backend
+                             |
+             +---------------+----------------+
+             |               |                |
+             v               v                v
+       PostgreSQL       API routes       Chat endpoint
+          (Neon)       (auth, profile,        |
+                       restaurants,           v
+                       cart, orders)     Genie AI agent
+                                             |
+                                        Gemini API
+                                             |
+                                          MCP client
+                                             |
+                                   Streamable HTTP (/mcp)
+                                             v
+                                         MCP server
+                                             |
+                                         MCP tools
+                                             |
+                                             v
+                                  FastAPI commerce APIs
 ```
 
-The frontend communicates with the FastAPI backend. The backend manages users, restaurants, menus, carts, and orders using SQLAlchemy and PostgreSQL. The MCP server exposes commerce operations as tools that the AI agent can use to fulfil user requests.
+The React frontend communicates with the FastAPI backend through HTTP APIs. The backend manages authentication, user profiles, restaurant discovery, menus, carts, and orders using SQLAlchemy and PostgreSQL.
+
+For conversational requests, the backend invokes the Genie AI agent powered by Google Gemini. The agent connects to the separately deployed MCP server using the Model Context Protocol over Streamable HTTP. The MCP server exposes commerce operations as tools and communicates with the backend APIs using the authenticated user's Bearer token.
+
+Tool results are returned to the AI agent, which uses them to generate a response for the frontend. Order placement is protected by an explicit frontend confirmation workflow, and the AI agent cannot directly execute the order-placement tool.
 
 ## Technology stack
 
@@ -189,6 +206,34 @@ Deployment URLs:
 - Backend: `https://twiggy-gennie.onrender.com`
 - MCP endpoint: `https://twiggy-mcp-server-9f1t.onrender.com/mcp`
 
+
+## Demo Login
+
+Use the following demo account to explore the deployed application:
+
+| Field | Demo Credentials |
+|---|---|
+| Username | `dem0` |
+| Email | `Demo_test123@gmail.com` |
+| Password | `D@12345` |
+
+### Demo User Preferences
+
+The demo account is configured with the following preferences:
+
+- **City:** Mumbai
+- **Delivery Address:** Juhu, 400049
+- **Diet Preference:** Jain
+- **Allergens:** Gluten
+- **Default Budget:** ₹500
+
+### How to Access
+
+1. Open the [Twiggy Genie Application](https://twiggy-gennie.vercel.app/).
+2. Navigate to the Login page.
+3. Enter the demo email and password provided above.
+4. Explore restaurant discovery, menu browsing, cart management, AI-powered food ordering, and order tracking.
+
 ## Evaluation
 
 Twiggy Genie was evaluated against **40 sample user intents** from the project dataset. The saved evaluation results were analysed offline; generating the report did not make additional Gemini or backend requests.
@@ -224,21 +269,75 @@ The evaluation script is located at:
 evals/run_evaluation.py
 ```
 
-The dataset contains 40 sample intents. The project brief asks for at least 25 end-to-end intents to be evaluated. For example, on Windows PowerShell:
+The dataset contains 40 sample intents. The project brief asks for at least 25 end-to-end intents to be evaluated. The script reads the backend URL from `TWIGGY_API_URL` (default: `http://127.0.0.1:8000`) and the number of intents from `EVAL_LIMIT` (default: `5`).
+
+For example, on Windows PowerShell, to run 25 intents against the local backend:
 
 ```powershell
+$env:TWIGGY_API_URL="http://127.0.0.1:8000"
 $env:EVAL_LIMIT="25"
 python -m evals.run_evaluation
 ```
 
-To run all 40 intents:
+To run all 40 intents against the deployed backend:
 
 ```powershell
+$env:TWIGGY_API_URL="https://twiggy-gennie.onrender.com"
 $env:EVAL_LIMIT="40"
 python -m evals.run_evaluation
 ```
 
 Evaluation sends requests to the configured backend and may consume Gemini API quota. Run it only when the backend is available and API usage is acceptable. The saved results are written to `evals/evaluation_results.json`.
+
+
+## AI Usage Log
+
+AI tools, including ChatGPT and Gemini, were used as development assistants throughout the development of Twiggy Genie. They helped with implementation guidance, debugging, prompt refinement, documentation, and evaluation. The overall system design, integration, development decisions, testing, and final implementation were carried out and reviewed by the developer.
+
+### 1. Areas Where AI Assistance Was Used
+
+- **Development guidance:** Used ChatGPT for understanding implementation approaches, planning components, resolving technical issues, and improving code structure.
+- **LLM integration:** Used guidance for integrating the Gemini API and developing the Genie conversational agent.
+- **Prompt engineering:** Refined system instructions and prompts for restaurant discovery, menu selection, dietary preferences, allergen constraints, and budget-aware recommendations.
+- **MCP integration:** Used AI assistance to understand MCP concepts, tool integration, request/response handling, and debugging communication between the Genie agent and MCP server.
+- **Backend development:** Used AI assistance while implementing and debugging FastAPI routes, SQLAlchemy models, database operations, authentication, and API integration.
+- **Frontend development:** Used AI assistance for React component implementation, UI refinement, form validation, cart interactions, and connecting the frontend with backend APIs.
+- **Testing and evaluation:** Used AI to help structure evaluation scenarios, interpret results, identify edge cases, and improve error handling.
+- **Documentation:** Used AI assistance to organize project documentation, explain architectural decisions, and prepare setup instructions.
+
+### 2. Developer's Implementation and Contributions
+
+The following work was independently implemented, integrated, and reviewed during the project:
+
+- Designed and developed the overall Twiggy Genie architecture, connecting the React frontend, FastAPI backend, database, Gemini-powered agent, and MCP server.
+- Prepared and integrated the restaurant and dish dataset, containing 120 restaurants and approximately 3,000 dishes across six cities.
+- Implemented database models and SQLAlchemy-based database operations for users, restaurants, dishes, carts, and orders.
+- Developed user authentication and profile management, including signup, login, dietary preferences, allergens, delivery details, and default budget.
+- Implemented restaurant discovery and menu retrieval functionality.
+- Built cart functionality supporting adding, updating, removing, and clearing cart items.
+- Implemented order preview, order placement, order history, order details, cancellation, and order-status simulation workflows.
+- Developed the Gemini-powered Genie agent to interpret natural-language food requests and coordinate available tools.
+- Developed the MCP server and integrated its tools with the backend and AI agent.
+- Implemented dietary filtering and guardrails for user preferences and allergen restrictions.
+- Worked on budget-aware recommendations and high-value order confirmation handling.
+- Integrated the frontend with the deployed backend and MCP services.
+- Configured and deployed the application using Vercel, Render, and Neon PostgreSQL.
+- Debugged deployment and integration issues, including database connectivity, CORS, environment variables, API communication, and MCP tool response handling.
+
+### 3. Evaluation and Validation
+
+- Created and ran an evaluation suite containing 40 natural-language test intents.
+- Reviewed successful, failed, and inconclusive evaluation outcomes rather than treating all inconclusive cases as successful.
+- Analyzed evidence gaps involving allergens, dietary preferences, budget constraints, and high-value order approval.
+- Reviewed system behaviour and identified areas requiring further testing and improvement.
+
+### 4. Developer Review and Responsibility
+
+AI-generated suggestions were not treated as automatically correct. The developer reviewed, modified, integrated, and tested the relevant code before using it in the project.
+
+The developer was responsible for the final architecture, implementation decisions, database integration, API and MCP workflows, deployment configuration, testing, debugging, and evaluation results.
+
+AI tools served as development support; they did not replace the developer's responsibility for the final system.
 
 ## Important safety and behaviour notes
 
