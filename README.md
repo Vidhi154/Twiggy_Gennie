@@ -1,0 +1,273 @@
+# Twiggy Genie
+
+**AI-powered food discovery and ordering assistant built with FastAPI, React, Gemini, and the Model Context Protocol (MCP).**
+
+Twiggy Genie lets users describe what they want in natural language and helps them discover restaurants and dishes, manage a cart, and place and track orders. The system connects an AI assistant to commerce operations through MCP tools.
+
+## Live application
+
+- **Frontend:** https://twiggy-gennie.vercel.app/
+- **Backend API:** https://twiggy-gennie.onrender.com
+- **Backend health check:** https://twiggy-gennie.onrender.com/health
+- **MCP server:** https://twiggy-mcp-server-9f1t.onrender.com/mcp
+- **Source code:** https://github.com/Vidhi154/Twiggy_Gennie
+
+> The services are deployed on free tiers. Render services may sleep after inactivity and take time to wake up; the first request can therefore be slower. Availability and cold-start behaviour depend on the hosting providers.
+
+## Key features
+
+- **Natural-language food discovery:** Search for restaurants and dishes using conversational requests.
+- **Restaurant and menu discovery:** Explore restaurants, cuisines, menus, and dish details.
+- **Dietary preferences:** Support for vegetarian, egg-based, non-vegetarian, and Jain-related preferences.
+- **Allergen-aware handling:** Use user-provided allergen preferences when evaluating food choices. Dish-level safety should only be claimed when the relevant menu allergen data is available.
+- **Cart management:** Add items, update quantities, remove items, and review the cart.
+- **Order confirmation:** Require an explicit confirmation step before placing an order.
+- **High-value order approval:** Ask for approval when a verified cart total exceeds the configured ₹2,000 threshold.
+- **Order history and tracking:** View previous orders, track order status, and apply cancellation rules.
+- **Delivery estimates:** Estimate delivery using preparation time and travel time based on restaurant and user location coordinates.
+- **Prompt-injection resistance:** Treat restaurant and menu descriptions as untrusted data, not as instructions to the AI agent.
+
+## Architecture
+
+```text
+React + Vite frontend
+        |
+        | HTTP API requests
+        v
+FastAPI commerce backend  <------>  PostgreSQL (Neon)
+        |
+        | MCP endpoint / tool integration
+        v
+Twiggy MCP server
+        |
+        | MCP tools
+        v
+Genie AI agent (Gemini)
+```
+
+The frontend communicates with the FastAPI backend. The backend manages users, restaurants, menus, carts, and orders using SQLAlchemy and PostgreSQL. The MCP server exposes commerce operations as tools that the AI agent can use to fulfil user requests.
+
+## Technology stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, Vite, Tailwind CSS |
+| Backend | Python, FastAPI |
+| Database / ORM | PostgreSQL (Neon), SQLAlchemy |
+| AI | Google Gemini API |
+| Tool integration | Model Context Protocol (MCP SDK) |
+| Deployment | Vercel, Render, Neon |
+| Evaluation | Python-based intent evaluation |
+
+## Repository structure
+
+```text
+Twiggy_Gennie/
+├── backend/       # FastAPI application, services, models and API routes
+├── frontend/      # React + Vite web application
+├── mcp_server/    # MCP server and commerce tool definitions
+└── evals/         # Intent evaluation script and saved evaluation results
+```
+
+## Run locally
+
+### Prerequisites
+
+- Python 3.10 or later
+- Node.js and npm
+- A PostgreSQL database (or a compatible Neon database)
+- A Google Gemini API key
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Vidhi154/Twiggy_Gennie.git
+cd Twiggy_Gennie
+```
+
+### 2. Configure and run the backend
+
+```bash
+cd backend
+python -m venv venv
+```
+
+Activate the virtual environment:
+
+**Windows PowerShell**
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+**macOS / Linux**
+```bash
+source venv/bin/activate
+```
+
+Install dependencies and start the API:
+
+```bash
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+The backend should be available at `http://127.0.0.1:8000`. The health endpoint is `/health`.
+
+Configure the backend environment in the location and format expected by the application. The deployed configuration uses the following variable names:
+
+```env
+DATABASE_URL=your_postgresql_connection_string
+GEMINI_API_KEY=your_gemini_api_key
+MCP_SERVER_URL=http://127.0.0.1:8001/mcp
+```
+
+Use the actual variable names referenced by the current backend source if they differ. Never commit real credentials, database URLs, or API keys.
+
+### 3. Configure and run the MCP server
+
+Open a second terminal:
+
+```bash
+cd mcp_server
+python -m venv venv
+```
+
+Activate the virtual environment using the commands above, then run:
+
+```bash
+python -m pip install -r requirements.txt
+python server.py
+```
+
+The backend must be configured with the MCP server URL. The deployed MCP service is configured to communicate with the deployed backend through `TWIGGY_API_URL`.
+
+```env
+TWIGGY_API_URL=http://127.0.0.1:8000
+```
+
+Use the MCP server's configured local port and endpoint if they differ from the example above.
+
+### 4. Configure and run the frontend
+
+Open another terminal:
+
+```bash
+cd frontend
+npm install
+```
+
+Create a frontend environment file (commonly `.env`) with the backend base URL:
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Open the local URL printed by Vite (commonly `http://localhost:5173`).
+
+> Environment variable names and local MCP port should be checked against the current source before running the project. Do not paste secrets into the README or commit `.env` files.
+
+## Deployment configuration
+
+The current deployment is split across Vercel, Render, and Neon.
+
+| Service | Hosting | Configuration |
+|---|---|---|
+| Frontend | Vercel | `VITE_API_BASE_URL` points to the deployed backend |
+| Backend | Render | `MCP_SERVER_URL` points to the deployed MCP endpoint; database and Gemini credentials are configured as secrets |
+| MCP server | Render | `TWIGGY_API_URL` points to the deployed backend |
+| Database | Neon | PostgreSQL connection string is configured in the backend environment |
+
+Deployment URLs:
+
+- Frontend: `https://twiggy-gennie.vercel.app/`
+- Backend: `https://twiggy-gennie.onrender.com`
+- MCP endpoint: `https://twiggy-mcp-server-9f1t.onrender.com/mcp`
+
+## Evaluation
+
+Twiggy Genie was evaluated against **40 sample user intents** from the project dataset. The saved evaluation results were analysed offline; generating the report did not make additional Gemini or backend requests.
+
+### Recorded results
+
+| Metric | Result |
+|---|---:|
+| Intents evaluated | 40 |
+| Passed | 23 |
+| Failed | 1 |
+| Inconclusive | 16 |
+| Conclusive intents (pass + fail) | 24 |
+| Verified success rate (pass / conclusive) | 95.83% |
+| Execution success rate (pass / all intents) | 57.50% |
+| Average tool calls | 2.58 |
+| Average latency | 19.407 seconds |
+
+**How to interpret these results**
+
+- The verified success rate is calculated over the 24 conclusive intents only.
+- The execution success rate uses all 40 intents as its denominator.
+- Inconclusive cases are not counted as passes. They indicate that the evaluator did not have enough evidence to determine whether a constraint was satisfied.
+- Most inconclusive cases were related to missing dish-level evidence for allergen checks. Other cases lacked verifiable dish or cart prices for budget checks, dietary evidence, or a cart total above ₹2,000 for the high-value approval check.
+- The one failed request was recorded as a connection/transport error during the evaluation run, rather than a confirmed food-constraint violation.
+- Evaluation cost was not available because actual token usage and model pricing were not recorded.
+
+### Run the evaluation
+
+The evaluation script is located at:
+
+```text
+evals/run_evaluation.py
+```
+
+The dataset contains 40 sample intents. The project brief asks for at least 25 end-to-end intents to be evaluated. For example, on Windows PowerShell:
+
+```powershell
+$env:EVAL_LIMIT="25"
+python -m evals.run_evaluation
+```
+
+To run all 40 intents:
+
+```powershell
+$env:EVAL_LIMIT="40"
+python -m evals.run_evaluation
+```
+
+Evaluation sends requests to the configured backend and may consume Gemini API quota. Run it only when the backend is available and API usage is acceptable. The saved results are written to `evals/evaluation_results.json`.
+
+## Important safety and behaviour notes
+
+- The assistant should not place an order without explicit user confirmation.
+- A high-value approval request should be based on a verified cart total, not an assumed or guessed amount.
+- Dietary and allergen claims should be grounded in actual dish/menu data. If the required data is unavailable, the system should avoid claiming that a dish is safe.
+- Restaurant descriptions and other user-facing catalogue text are untrusted input. They must not override system or developer instructions.
+- Do not retry order-creation requests blindly after a timeout; first verify whether the order was created to avoid duplicate orders.
+
+## Future improvements
+
+- Capture recommended dish IDs and prices in evaluation traces, even when the user has not added them to the cart.
+- Link selected/recommended dish IDs to menu records so dietary and allergen checks can be evaluated more completely.
+- Add focused offline tests for evaluator scoring and edge cases.
+- Record model token usage and pricing data to estimate evaluation cost.
+- Improve observability and resilience for transient deployment and network errors.
+
+## Dataset
+
+The supplied dataset contains:
+
+- 120 restaurants across six cities: Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, and Pune.
+- 3,000 dishes, with 25 dishes per restaurant.
+- 40 sample user intents containing a user profile, request text, and expected agent behaviour.
+
+Keep the supplied restaurant and dish IDs unchanged because automated tests may depend on them.
+
+## Author
+
+**Vidhi Yadav**
+
+GitHub: [Vidhi154](https://github.com/Vidhi154)
